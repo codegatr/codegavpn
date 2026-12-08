@@ -1,0 +1,146 @@
+<Window x:Class="CodegaVpn.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CODEGA VPN" Width="846" Height="738" MinWidth="610" MinHeight="510"
+        WindowStartupLocation="CenterScreen" Background="#0C111C" Foreground="#ECF3FF"
+        FontFamily="Segoe UI" FontSize="14" Language="tr-TR" UseLayoutRounding="True">
+    <Window.Resources>
+        <SolidColorBrush x:Key="Muted" Color="#A8B8CF"/>
+        <SolidColorBrush x:Key="Accent" Color="#75E7DC"/>
+        <SolidColorBrush x:Key="Line" Color="#2B3A50"/>
+        <Style TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="#ECF3FF"/>
+            <Setter Property="Background" Value="#223147"/>
+            <Setter Property="BorderBrush" Value="#445871"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="14,9"/>
+            <Setter Property="MinHeight" Value="39"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" CornerRadius="7" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value=".82"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="White"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value=".65"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value=".42"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="{StaticResource Accent}"/>
+            <Setter Property="Foreground" Value="#092925"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="MinHeight" Value="38"/>
+            <Setter Property="Foreground" Value="#ECF3FF"/>
+            <Setter Property="CaretBrush" Value="#ECF3FF"/>
+            <Setter Property="Background" Value="#0F1928"/>
+            <Setter Property="BorderBrush" Value="#445871"/>
+        </Style>
+    </Window.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="38,25,38,24" MaxWidth="960">
+            <Grid Margin="0,0,0,24">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="40" Height="40" CornerRadius="11" Background="#193838">
+                        <Path Width="19" Height="22" Stretch="Fill" Stroke="{StaticResource Accent}" StrokeThickness="1.8"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                              Data="M 10,1 L 19,5 L 19,11 C 19,16 15,19 10,22 C 5,19 1,16 1,11 L 1,5 Z M 6,11 L 9,14 L 14,8"/>
+                    </Border>
+                    <TextBlock Text="CODEGA VPN" VerticalAlignment="Center" FontSize="19" FontWeight="Bold" Margin="12,0,0,1"/>
+                </StackPanel>
+                <Button x:Name="WindowsSettingsButton" Content="Windows VPN ayarları" HorizontalAlignment="Right"
+                        Click="OpenSettings_Click"/>
+            </Grid>
+
+            <Border CornerRadius="17" BorderBrush="#34526A" BorderThickness="1" Padding="25,23">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#142539" Offset="0"/>
+                        <GradientStop Color="#1A2F46" Offset=".65"/>
+                        <GradientStop Color="#173C45" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="132"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="#9EB2CA" VerticalAlignment="Center" Margin="0,1,8,0"/>
+                            <TextBlock Text="BAĞLANTI DURUMU" Foreground="{StaticResource Muted}" FontSize="11" FontWeight="Bold"/>
+                        </StackPanel>
+                        <TextBlock x:Name="StatusTitle" Text="Profiller okunuyor" FontSize="34" FontWeight="SemiBold" Margin="0,5,0,3"
+                                   AutomationProperties.LiveSetting="Polite"/>
+                        <TextBlock x:Name="StatusDetail" Text="Windows VPN profilleri yükleniyor." Foreground="{StaticResource Muted}" Margin="0,0,14,16"/>
+                        <Button x:Name="ConnectButton" Content="Bağlan" Style="{StaticResource Primary}" Click="Connect_Click"
+                                HorizontalAlignment="Left" MinWidth="128" IsEnabled="False"/>
+                    </StackPanel>
+                    <Grid Grid.Column="1" Width="124" Height="124" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <Ellipse Stroke="#4E929C" StrokeThickness="1" Opacity=".57"/>
+                        <Ellipse Margin="10" Stroke="#4E929C" StrokeThickness="1" Opacity=".68"/>
+                        <Ellipse Margin="21" Fill="#234C54" Stroke="#509695" StrokeThickness="1"/>
+                        <Path Width="33" Height="40" Stretch="Fill" Stroke="{StaticResource Accent}" StrokeThickness="2"
+                              StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Data="M 10,1 L 19,5 L 19,11 C 19,16 15,19 10,22 C 5,19 1,16 1,11 L 1,5 Z M 6,11 L 9,14 L 14,8"/>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <Border Margin="0,17,0,0" CornerRadius="13" BorderThickness="1" BorderBrush="{StaticResource Line}" Background="#151F2E" Padding="21,17">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,11">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button x:Name="RefreshButton" Content="Yenile" Margin="0,0,8,0" Click="Refresh_Click"/>
+                            <Button x:Name="AddButton" Content="+  Profil ekle" Click="ShowEditor_Click"/>
+                        </StackPanel>
+                        <TextBlock Text="VPN profilleri" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <ComboBox x:Name="ProfilePicker" MinHeight="35" Padding="8,3" DisplayMemberPath="Name"
+                              AutomationProperties.Name="VPN profili" SelectionChanged="ProfilePicker_SelectionChanged"/>
+                    <TextBlock x:Name="ProfileDetail" Text="Windows VPN profilleri yükleniyor." Foreground="{StaticResource Muted}" Margin="0,9,0,0"/>
+
+                    <Border x:Name="Editor" Visibility="Collapsed" BorderThickness="0,1,0,0"
+                            BorderBrush="{StaticResource Line}" Padding="0,14,0,0" Margin="0,14,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Yeni IKEv2 profili" FontSize="16" FontWeight="SemiBold"/>
+                            <Grid Margin="0,11,0,10">
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <Label Content="Profil adı" Target="{Binding ElementName=ProfileName}" Foreground="{StaticResource Muted}" Padding="0,0,0,5"/>
+                                    <TextBox x:Name="ProfileName" MaxLength="80"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <Label Content="VPN sunucusu" Target="{Binding ElementName=ServerAddress}" Foreground="{StaticResource Muted}" Padding="0,0,0,5"/>
+                                    <TextBox x:Name="ServerAddress" MaxLength="253"/>
+                                </StackPanel>
+                            </Grid>
+                            <CheckBox x:Name="SplitTunnel" Content="Yalnızca VPN rotalarını tünelle" Foreground="#ECF3FF" Margin="0,0,0,10"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="SaveButton" Content="Profili kaydet" Style="{StaticResource Primary}" Click="SaveProfile_Click" Margin="0,0,8,0"/>
+                                <Button Content="Vazgeç" Click="HideEditor_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="NoticePanel" Visibility="Collapsed" Background="#1D2B3E" CornerRadius="9" Margin="0,12,0,0" Padding="12,9">
+                <TextBlock x:Name="NoticeText" AutomationProperties.LiveSetting="Polite"/>
+            </Border>
+            <TextBlock Margin="0,17,0,0" Foreground="{StaticResource Muted}" FontSize="12"
+                       Text="Bağlantı ve kimlik doğrulama Windows tarafından yönetilir."/>
+        </StackPanel>
+    </ScrollViewer>
+</Window>
