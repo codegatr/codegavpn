@@ -1,15 +1,28 @@
 using System.Diagnostics;
+using System.Net.Http;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Forms = System.Windows.Forms;
 
 namespace CodegaVpn;
 
 public partial class MainWindow : Window
 {
     private readonly DispatcherTimer refreshTimer = new() { Interval = TimeSpan.FromSeconds(8) };
+    private readonly DispatcherTimer updateTimer = new() { Interval = TimeSpan.FromMinutes(30) };
+    private readonly CancellationTokenSource updateLifetime = new();
+    private readonly HttpClient updateClient = new()
+    {
+        Timeout = TimeSpan.FromSeconds(12),
+        MaxResponseContentBufferSize = 1024 * 1024
+    };
+    private AvailableUpdate? availableUpdate;
+    private Forms.NotifyIcon? updateIcon;
+    private System.Drawing.Icon? appIcon;
     private VpnProfile[] profiles = [];
     private bool loading = true;
     private bool busy;
@@ -21,11 +34,24 @@ public partial class MainWindow : Window
         InitializeComponent();
         Loaded += async (_, _) =>
         {
+            updateTimer.Start();
+            _ = CheckForUpdateAsync();
             await RefreshAsync();
-            refreshTimer.Start();
+            if (IsLoaded)
+                refreshTimer.Start();
         };
         refreshTimer.Tick += async (_, _) => await RefreshAsync(background: true);
-        Closed += (_, _) => refreshTimer.Stop();
+        updateTimer.Tick += async (_, _) => await CheckForUpdateAsync();
+        Closed += (_, _) =>
+        {
+            refreshTimer.Stop();
+            updateTimer.Stop();
+            updateLifetime.Cancel();
+            updateClient.Dispose();
+            updateIcon?.Dispose();
+            appIcon?.Dispose();
+            updateLifetime.Dispose();
+        };
         RenderStatus();
     }
 
@@ -212,6 +238,72 @@ public partial class MainWindow : Window
         ServerAddress.Clear();
         SplitTunnel.IsChecked = false;
         AddButton.Focus();
+    }
+
+    private async Task CheckForUpdateAsync()
+    {
+        var cancellationToken = updateLifetime.Token;
+        AvailableUpdate? update;
+        try
+        {
+            update = await new ReleaseUpdates(updateClient).CheckAsync(cancellationToken);
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException
+                                      or JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            return;
+        }
+
+        if (cancellationToken.IsCancellationRequested || update is null ||
+            (availableUpdate is not null && update.Version <= availableUpdate.Version))
+            return;
+
+        availableUpdate = update;
+        var message = $"CODEGA VPN {update.Version} yayımlandı.";
+        UpdateText.Text = message;
+        UpdateNotice.Visibility = Visibility.Visible;
+        if (!IsActive || WindowState == WindowState.Minimized)
+            ShowUpdateBalloon(message);
+    }
+
+    private void ShowUpdateBalloon(string message)
+    {
+        if (updateIcon is null)
+        {
+            appIcon = Environment.ProcessPath is { } path ? System.Drawing.Icon.ExtractAssociatedIcon(path) : null;
+            updateIcon = new Forms.NotifyIcon
+            {
+                Icon = appIcon ?? System.Drawing.SystemIcons.Information,
+                Text = "CODEGA VPN",
+                Visible = true
+            };
+            updateIcon.BalloonTipClicked += (_, _) => Dispatcher.Invoke(OpenUpdate);
+        }
+        updateIcon.Visible = true;
+        updateIcon.ShowBalloonTip(8000, "CODEGA VPN güncellemesi", message, Forms.ToolTipIcon.Info);
+    }
+
+    private void OpenUpdate_Click(object sender, RoutedEventArgs e) => OpenUpdate();
+
+    private void DismissUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        UpdateNotice.Visibility = Visibility.Collapsed;
+        if (updateIcon is not null)
+            updateIcon.Visible = false;
+    }
+
+    private void OpenUpdate()
+    {
+        if (availableUpdate is null)
+            return;
+        try
+        {
+            Process.Start(new ProcessStartInfo(availableUpdate.ReleasePage.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception error)
+        {
+            ShowNotice(error.Message, isError: true);
+        }
     }
 
     private void OpenSettings_Click(object sender, RoutedEventArgs e)

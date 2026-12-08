@@ -1,6 +1,6 @@
 # CODEGA VPN
 
-CODEGA VPN, Windows 10 ve 11 için Türkçe bir VPN istemcisidir. Kuruluşunuzun IKEv2/EAP sunucusuna bağlanmak için Windows’un yerleşik VPN altyapısını kullanır.
+CODEGA VPN, Windows 10 ve 11 için ücretsiz, Türkçe bir VPN istemcisidir. Kuruluşunuzun IKEv2/EAP sunucusuna bağlanmak için Windows’un yerleşik VPN altyapısını kullanır.
 
 ## Başlarken
 
@@ -13,6 +13,10 @@ Yeni profiller kişisel IKEv2/EAP profili olarak açılır ve şifreleme gerekti
 
 Canlı bağlantı için erişilebilir bir IKEv2 sunucusu, geçerli sunucu sertifikası ve sunucunuzun kullandığı EAP kimlik doğrulaması gerekir. Sunucu adresi ve kullanıcı hesabı kuruluşunuz tarafından sağlanır.
 
+## Güncellemeler
+
+CODEGA VPN açılırken ve açık kaldığı sürece 30 dakikada bir GitHub’daki kararlı sürümü kontrol eder. Yeni bir Windows x64 paketi yayımlandığında uygulamanın üst bölümünde güncelleme baloncuğu görünür. Uygulama arka plandaysa Windows bildirim alanında da uyarı gösterilir. **Sürümü aç** düğmesi GitHub indirme sayfasını açar. İndirdiğiniz ZIP paketini açıp uygulamayı kapattıktan sonra eski EXE dosyasını yenisiyle değiştirin.
+
 ## Windows x64 paketi
 
 Windows üzerinde .NET 8 SDK ile derleyin.
@@ -23,6 +27,8 @@ Get-FileHash -Algorithm SHA256 .\dist\CODEGA-VPN.exe
 ```
 
 Çıktı taşınabilir bir EXE’dir ve .NET çalışma zamanı pakete dahildir.
+
+Yeni bir sürüm yayımlarken proje sürümünü yükseltin. GitHub Releases etiketini `v1.2.3`, Windows x64 ZIP dosyasını `CODEGA-VPN-1.2.3-win-x64.zip` biçiminde adlandırın. ZIP’e EXE’yi, SHA-256 özetini ve çalışma zamanı lisans belgelerini ekleyin.
 
 ## Teknik inceleme
 

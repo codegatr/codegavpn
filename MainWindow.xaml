@@ -66,6 +66,20 @@
                         Click="OpenSettings_Click"/>
             </Grid>
 
+            <Border x:Name="UpdateNotice" Visibility="Collapsed" Margin="0,0,0,14" CornerRadius="11"
+                    BorderThickness="1" BorderBrush="#4D948D" Background="#193B40" Padding="13,10">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0">
+                        <Button Content="Sürümü aç" Style="{StaticResource Primary}" Click="OpenUpdate_Click"/>
+                        <Button Content="Kapat" Margin="7,0,0,0" Click="DismissUpdate_Click"/>
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Güncelleme hazır" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/>
+                        <TextBlock x:Name="UpdateText" Foreground="#ECF3FF" AutomationProperties.LiveSetting="Polite"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
             <Border CornerRadius="17" BorderBrush="#34526A" BorderThickness="1" Padding="25,23">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -140,7 +154,7 @@
                 <TextBlock x:Name="NoticeText" AutomationProperties.LiveSetting="Polite"/>
             </Border>
             <TextBlock Margin="0,17,0,0" Foreground="{StaticResource Muted}" FontSize="12"
-                       Text="Bağlantı ve kimlik doğrulama Windows tarafından yönetilir."/>
+                       Text="Ücretsiz istemci. Bağlantı ve kimlik doğrulama Windows tarafından yönetilir."/>
         </StackPanel>
     </ScrollViewer>
 </Window>
