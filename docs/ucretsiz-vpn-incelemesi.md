@@ -1,0 +1,15 @@
+# Türkiye ve dünyada ücretsiz VPN seçenekleri
+
+8 Aralık 2026 itibarıyla Windows’ta kullanılabilen ve Türkiye’deki kullanıcılar açısından önemli olan seçenekler karşılaştırıldı.
+
+| Sağlayıcı | Ücretsiz kullanım | Türkiye ve entegrasyon |
+| --- | --- | --- |
+| Cloudflare WARP | Kişisel WARP istemcisi trafik ve DNS tüneli sunuyor. Windows istemcisi ilk kurulum ve kullanıcı kabulünü yönetiyor. | Çıkış noktasını Cloudflare seçiyor. Türkiye çıkışı seçilemiyor. CODEGA VPN, kurulu Windows istemcisini komut satırı üzerinden yönetiyor ve DNS modunu trafik tünelinden ayırıyor. [Windows kurulumu](https://developers.cloudflare.com/warp-client/get-started/windows/) · [WARP modları](https://developers.cloudflare.com/warp-client/warp-modes/) |
+| Opera Free VPN | Windows’ta Opera tarayıcısı içindeki trafik için hesapsız ve veri kotasız kullanım. Üç geniş sanal bölge seçeneği var. | Opera belgelerinde harici Windows istemcileri için ücretsiz VPN API’si veya tünel profili bulunamadı. CODEGA VPN’den Opera VPN ayarlarına erişilebiliyor. Türkiye’ye özel çıkış seçimi belgelenmiyor. [Opera Türkiye](https://www.opera.com/tr/features/free-vpn) · [Opera VPN yardımı](https://help.opera.com/en/latest/features/#vpn) |
+| Opera VPN Pro | Abonelikle cihaz genelinde kullanım. Opera, Lightway’i Pro planında belgeliyor. | Lightway’in kullanılması Opera’nın sunucularına ücretsiz erişim vermiyor. [Opera VPN karşılaştırması](https://www.opera.com/tr/features/vpn) · [Opera VPN Pro](https://investor.opera.com/news-releases/news-release-details/opera-unveils-revamped-vpn-pro-its-premium-vpn-service-offering) |
+| Proton VPN Free | Proton hesabıyla Windows’ta cihaz genelinde, veri kotası olmadan bağlantı. | Proton’un ücretsiz konum listesinde Türkiye bulunmuyor. Türkiye çıkışı Plus kapsamında sunuluyor. [Windows ücretsiz planı](https://protonvpn.com/free-vpn/windows) · [Türkiye çıkışı](https://protonvpn.com/vpn-servers/turkey) |
+| Windscribe Free | Ücretsiz hesapta aylık 2 GB, doğrulanmış e-postayla 10 GB. Sağlayıcı 10 ücretsiz ülke listeliyor. | Ücretsiz ülke listesinde Türkiye yer almıyor. [Ücretsiz plan](https://windscribe.com/features/use-for-free) |
+| VPN Gate | Gönüllülerin işlettiği ücretsiz sunucular. Windows’ta OpenVPN ile kullanılabiliyor. | Çıkış konumları ve hizmet sürekliliği gönüllü sunuculara bağlı. VPN Gate’in erişim günlüğü politikası nedeniyle varsayılan sağlayıcı olarak seçilmedi. [OpenVPN yönergesi](https://www.vpngate.net/en/howto_openvpn.aspx) · [Günlük politikası](https://www.vpngate.net/en/about_abuse.aspx) |
+| Urban VPN | Sağlayıcı, Chrome ve Edge uzantılarında ücretsiz Türkiye çıkışı belgeliyor. | Türkiye çıkışını gösteren bir tarayıcı seçeneği. Windows uygulamasının plan kapsamı ayrı değerlendirilmeli. [Türkiye hizmet sayfası](https://www.urban-vpn.com/locations/turkey-vpn/) |
+
+Türkiye’de bir hizmetin sitesine erişilebilmesi, VPN tünelinin aynı ağda kurulabildiğini göstermez. Erişim operatöre ve bağlantıya göre değişebilir. Türkiye’deki engelleme araştırmaları birden fazla VPN sağlayıcısına yönelik erişim kısıtlamalarını belgeliyor. [İFÖD EngelliWeb raporu](https://ifade.org.tr/reports/EngelliWeb_2023.pdf)

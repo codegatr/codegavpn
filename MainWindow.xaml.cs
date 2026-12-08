@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
 namespace CodegaVpn;
@@ -34,6 +35,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         Loaded += async (_, _) =>
         {
+            StartWarpStatus();
             updateTimer.Start();
             _ = CheckForUpdateAsync();
             await RefreshAsync();
@@ -45,6 +47,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             refreshTimer.Stop();
+            warpTimer.Stop();
             updateTimer.Stop();
             updateLifetime.Cancel();
             updateClient.Dispose();
@@ -105,7 +108,6 @@ public partial class MainWindow : Window
         var profile = Selected;
         var connected = !readFailed && profile?.Connected == true;
         var transitioning = profile?.Status is "Connecting" or "Disconnecting";
-        StatusDot.Fill = connected ? (Brush)FindResource("Accent") : (Brush)FindResource("Muted");
         StatusTitle.Text = loading ? "Profiller okunuyor" : readFailed ? "Durum alınamadı" : profile?.Status switch
         {
             "Connected" => "Bağlı",
@@ -113,9 +115,6 @@ public partial class MainWindow : Window
             "Disconnecting" => "Bağlantı kapanıyor",
             _ => profile is null ? "VPN profili yok" : "Bağlı değil"
         };
-        StatusDetail.Text = loading ? "Windows VPN profilleri yükleniyor." : readFailed
-            ? "Windows VPN profilleri okunamadı. Yenile düğmesiyle tekrar deneyin."
-            : profile?.Name ?? "Başlamak için kuruluşunuzun VPN sunucusunu bir profile ekleyin.";
         ProfileDetail.Text = profile is null ? (loading ? "Profiller yükleniyor." : "Seçilebilecek VPN profili yok.")
             : $"{profile.Protocol}  ·  {profile.Server}  ·  {(profile.Shared ? "Tüm kullanıcılar" : "Kişisel profil")}";
         ProfilePicker.Visibility = profiles.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -311,6 +310,30 @@ public partial class MainWindow : Window
         try
         {
             Process.Start(new ProcessStartInfo("ms-settings:network-vpn") { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception error)
+        {
+            ShowNotice(error.Message, isError: true);
+        }
+    }
+
+    private void OpenOperaVpn_Click(object sender, RoutedEventArgs e)
+    {
+        const string appPath = @"Software\Microsoft\Windows\CurrentVersion\App Paths\opera.exe";
+        const string help = "https://www.opera.com/tr/features/free-vpn";
+        try
+        {
+            using var currentUser = Registry.CurrentUser.OpenSubKey(appPath);
+            using var localMachine = Registry.LocalMachine.OpenSubKey(appPath);
+            var opera = currentUser?.GetValue(null) as string ?? localMachine?.GetValue(null) as string;
+            if (opera is not null && System.IO.Path.IsPathFullyQualified(opera) && System.IO.File.Exists(opera))
+            {
+                var start = new ProcessStartInfo(opera) { UseShellExecute = true };
+                start.ArgumentList.Add("opera://settings/?search=VPN");
+                Process.Start(start)?.Dispose();
+            }
+            else
+                Process.Start(new ProcessStartInfo(help) { UseShellExecute = true })?.Dispose();
         }
         catch (Exception error)
         {

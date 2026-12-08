@@ -1,8 +1,17 @@
 # CODEGA VPN
 
-CODEGA VPN, Windows 10 ve 11 için ücretsiz, Türkçe bir VPN istemcisidir. Kuruluşunuzun IKEv2/EAP sunucusuna bağlanmak için Windows’un yerleşik VPN altyapısını kullanır.
+CODEGA VPN, Windows 10 ve 11 için ücretsiz, Türkçe bir VPN istemcisidir. Ücretsiz trafik tüneli için Cloudflare WARP’ı, özel profiller için Windows’un yerleşik VPN altyapısını kullanır.
 
 ## Başlarken
+
+1. Windows x64 üzerinde `CODEGA-VPN.exe` dosyasını açın.
+2. Cloudflare WARP kurulu değilse **WARP kurulumunu aç** düğmesiyle resmi Windows kurulum sayfasına gidin. Kurulumdan sonra WARP’ı ilk kez açın ve ekrandaki adımları tamamlayın.
+3. CODEGA VPN’de **VPN’e bağlan** düğmesine basın. Düğme gerektiğinde WARP’ı yalnızca DNS modundan trafik tüneli moduna alır. Ücretsiz bağlantı için sunucu adresi veya ödeme bilgisi girmeniz gerekmez.
+4. **Bağlantıyı kes** düğmesi WARP bağlantısını kapatır. WARP çıkış noktasını otomatik seçer.
+
+**Opera VPN’i aç** düğmesi kurulu Opera’nın ayarlarını veya Opera’nın resmi yardım sayfasını açar. Opera’nın ücretsiz VPN’i açıkken koruma Opera tarayıcısındaki trafikle sınırlıdır.
+
+## Windows VPN profilleri
 
 1. Windows x64 üzerinde `CODEGA-VPN.exe` dosyasını açın.
 2. VPN profilleri menüsünden bir Windows profili seçin. Yeni bağlantı için **Profil ekle** düğmesini kullanıp sunucunuzun alan adını veya IP adresini girin.
@@ -11,7 +20,7 @@ CODEGA VPN, Windows 10 ve 11 için ücretsiz, Türkçe bir VPN istemcisidir. Kur
 
 Yeni profiller kişisel IKEv2/EAP profili olarak açılır ve şifreleme gerektirir. **Yalnızca VPN rotalarını tünelle** seçeneği bölünmüş tüneli etkinleştirir. Bu modda gerekli kurumsal rotaları Windows’ta tanımlamanız gerekir. Uygulama parola almaz veya saklamaz. Uygulamayı kapatınca Windows mevcut tüneli açık tutar.
 
-Canlı bağlantı için erişilebilir bir IKEv2 sunucusu, geçerli sunucu sertifikası ve sunucunuzun kullandığı EAP kimlik doğrulaması gerekir. Sunucu adresi ve kullanıcı hesabı kuruluşunuz tarafından sağlanır.
+Özel IKEv2 bağlantısında sunucu adresini, sertifika ve kimlik doğrulama gereksinimlerini kuruluşunuz sağlar.
 
 ## Güncellemeler
 
@@ -33,3 +42,4 @@ Yeni bir sürüm yayımlarken proje sürümünü yükseltin. GitHub Releases eti
 ## Teknik inceleme
 
 Mimari kararlar ve incelenen Shroudly bileşenleri [Shroudly incelemesinde](docs/shroudly-incelemesi.md) yer alır.
+Opera ve diğer ücretsiz seçeneklerin kapsamı [sağlayıcı incelemesinde](docs/ucretsiz-vpn-incelemesi.md) yer alır.
