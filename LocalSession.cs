@@ -3,12 +3,14 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace CodegaVpn;
 
 internal sealed class LocalSession : IDisposable
 {
     private Process? engine;
+    private TaskCompletionSource<TrafficSample>? statsRequest;
     private const int PreferredPort = 19385;
     public int ProxyPort { get; private set; }
 
@@ -36,12 +38,16 @@ internal sealed class LocalSession : IDisposable
 
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         engine = Process.Start(start) ?? throw new InvalidOperationException("Yerel ağ motoru başlatılamadı.");
-        engine.EnableRaisingEvents = true;
-        engine.Exited += (_, _) => ready.TrySetException(new InvalidOperationException("Yerel ağ motoru beklenmedik şekilde kapandı."));
-        engine.OutputDataReceived += (_, line) =>
+        var process = engine;
+        var processId = process.Id;
+        process.EnableRaisingEvents = true;
+        process.Exited += (_, _) => ready.TrySetException(new InvalidOperationException("Yerel ağ motoru beklenmedik şekilde kapandı."));
+        process.OutputDataReceived += (_, line) =>
         {
             if (line.Data?.StartsWith("{\"type\":\"ready\",", StringComparison.Ordinal) == true)
                 ready.TrySetResult();
+            else if (line.Data?.StartsWith("{\"type\":\"stats\",", StringComparison.Ordinal) == true && ReferenceEquals(engine, process))
+                ReadStats(processId, line.Data);
         };
         engine.ErrorDataReceived += (_, _) => { };
         engine.BeginOutputReadLine();
@@ -52,6 +58,43 @@ internal sealed class LocalSession : IDisposable
             Dispose();
             throw;
         }
+    }
+
+    public async Task<TrafficSample?> ReadTrafficAsync()
+    {
+        var process = engine;
+        if (process is null || process.HasExited)
+            return null;
+
+        var request = new TaskCompletionSource<TrafficSample>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (Interlocked.CompareExchange(ref statsRequest, request, null) is not null)
+            return null;
+        try
+        {
+            await process.StandardInput.WriteLineAsync("STATS");
+            return await request.Task.WaitAsync(TimeSpan.FromSeconds(1));
+        }
+        catch (Exception error) when (error is IOException or TimeoutException or InvalidOperationException)
+        {
+            return null;
+        }
+        finally { Interlocked.CompareExchange(ref statsRequest, null, request); }
+    }
+
+    private void ReadStats(int processId, string line)
+    {
+        var request = Volatile.Read(ref statsRequest);
+        if (request is null)
+            return;
+        try
+        {
+            using var json = JsonDocument.Parse(line);
+            var data = json.RootElement;
+            if (data.TryGetProperty("bytes_down", out var down) && down.TryGetUInt64(out var received) &&
+                data.TryGetProperty("bytes_up", out var up) && up.TryGetUInt64(out var sent))
+                request.TrySetResult(new TrafficSample(processId.ToString(), new TrafficBytes(received, sent)));
+        }
+        catch (JsonException) { }
     }
 
     public void OpenBrowser()

@@ -29,6 +29,10 @@ public partial class MainWindow : Window
     private bool updatePopupPending;
     private WindowState windowBeforeHiding = WindowState.Normal;
     private bool exiting;
+    private TrafficSession? tunnelTraffic;
+    private TrafficSession? browserTraffic;
+    private bool showTunnelTraffic = true;
+    private bool readingTraffic;
     private bool starting;
     private bool closed;
 
@@ -62,7 +66,11 @@ public partial class MainWindow : Window
             HideToTray();
         };
         Deactivated += (_, _) => RefreshUpdatePopup();
-        statusTimer.Tick += (_, _) => RenderStatus();
+        statusTimer.Tick += async (_, _) =>
+        {
+            RenderStatus();
+            await RefreshTrafficAsync();
+        };
         updateTimer.Tick += async (_, _) => await CheckForUpdateAsync();
         Closed += (_, _) =>
         {
@@ -91,9 +99,23 @@ public partial class MainWindow : Window
         RenderStatus();
         try
         {
+            var engineWasRunning = session.IsRunning;
             await session.StartAsync();
-            if (!closed)
-                session.OpenBrowser();
+            if (closed)
+                return;
+
+            var newTrafficSession = !tunnel.IsRunning && (showTunnelTraffic || browserTraffic is null || !engineWasRunning);
+            var baseline = newTrafficSession ? await session.ReadTrafficAsync() : null;
+            if (closed)
+                return;
+            session.OpenBrowser();
+            if (newTrafficSession)
+            {
+                browserTraffic = new TrafficSession(baseline);
+                showTunnelTraffic = false;
+                RenderTraffic();
+                await RefreshTrafficAsync();
+            }
         }
         catch (Exception error)
         {
@@ -118,12 +140,28 @@ public partial class MainWindow : Window
         try
         {
             if (tunnel.IsRunning)
+            {
+                await RefreshTrafficAsync();
                 await tunnel.StopAsync();
+                if (!closed)
+                    RenderTraffic();
+            }
             else
             {
+                var baseline = await Task.Run(WindowsTunnelTraffic.Read);
+                if (closed)
+                    return;
                 await session.StartAsync();
-                if (!closed)
-                    await tunnel.StartAsync(session.ProxyPort);
+                if (closed)
+                    return;
+
+                await tunnel.StartAsync(session.ProxyPort);
+                if (closed)
+                    return;
+                tunnelTraffic = new TrafficSession(baseline);
+                showTunnelTraffic = true;
+                RenderTraffic();
+                await RefreshTrafficAsync();
             }
         }
         catch (Exception error)
@@ -152,6 +190,58 @@ public partial class MainWindow : Window
             trayIcon.Text = tunnel.IsRunning ? "CODEGA VPN - Sistem geneli etkin"
                 : session.IsRunning ? "CODEGA VPN - Yerel motor etkin" : "CODEGA VPN";
         }
+    }
+
+    private TrafficSession? VisibleTraffic => showTunnelTraffic ? tunnelTraffic : browserTraffic;
+    private bool VisibleConnectionIsRunning => showTunnelTraffic ? tunnel.IsRunning : session.IsRunning;
+
+    private async Task RefreshTrafficAsync()
+    {
+        if (closed || readingTraffic)
+            return;
+
+        var meter = VisibleTraffic;
+        if (meter is null || !VisibleConnectionIsRunning)
+        {
+            RenderTraffic();
+            return;
+        }
+
+        readingTraffic = true;
+        try
+        {
+            var sample = showTunnelTraffic ? await Task.Run(WindowsTunnelTraffic.Read) : await session.ReadTrafficAsync();
+            if (!closed && ReferenceEquals(meter, VisibleTraffic) && sample is { } observed)
+                meter.Observe(observed);
+        }
+        finally
+        {
+            readingTraffic = false;
+            if (!closed)
+                RenderTraffic();
+        }
+    }
+
+    private void RenderTraffic()
+    {
+        var meter = VisibleTraffic;
+        var running = VisibleConnectionIsRunning;
+        TrafficScope.Text = meter is null ? "Oturum trafiği"
+            : showTunnelTraffic ? (running ? "Sistem oturumu" : "Son sistem oturumu")
+            : running ? "Tarayıcı oturumu" : "Son tarayıcı oturumu";
+        var totals = meter?.Total ?? default;
+        var waiting = meter is { HasSample: false } && running;
+        WriteTraffic(DownloadTraffic, totals.Download, waiting);
+        WriteTraffic(UploadTraffic, totals.Upload, waiting);
+        WriteTraffic(TotalTraffic, totals.Total, waiting);
+    }
+
+    private static void WriteTraffic(System.Windows.Controls.TextBlock field, ulong bytes, bool waiting)
+    {
+        var text = waiting ? "—" : TrafficBytes.Format(bytes);
+        if (field.Text != text)
+            field.Text = text;
+        field.ToolTip = waiting ? "Trafik sayacı bekleniyor." : TrafficBytes.Exact(bytes);
     }
 
     private void ShowError(string message)
