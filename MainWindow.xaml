@@ -57,7 +57,10 @@
             <DockPanel Margin="0,0,0,20">
                 <Button x:Name="CheckUpdatesButton" Content="Güncellemeleri denetle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="CheckUpdates_Click"/>
                 <Image Source="Assets/CodegaVpnMark.png" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality"/>
-                <TextBlock Text="CODEGA VPN" VerticalAlignment="Center" FontSize="22" FontWeight="Bold" Margin="9,0,0,0"/>
+                <StackPanel VerticalAlignment="Center" Margin="9,0,0,0">
+                    <TextBlock Text="CODEGA VPN" FontSize="22" FontWeight="Bold"/>
+                    <TextBlock x:Name="VersionText" Foreground="{StaticResource Muted}" FontSize="12"/>
+                </StackPanel>
             </DockPanel>
             <ProgressBar x:Name="UpdateCheckProgress" Height="3" Margin="0,-10,0,13"
                          Foreground="{StaticResource Accent}" Background="#2B3A50"
@@ -108,7 +111,7 @@
                         </StackPanel>
                         <TextBlock Text="Sistem genelinde erişim" FontSize="34" FontWeight="SemiBold" Margin="0,5,0,5"/>
                         <TextBlock Foreground="{StaticResource Muted}" Margin="0,0,0,17"
-                                   Text="Ücretsiz, hesapsız ve yerel. Windows yönetici onayıyla tarayıcı dışındaki uygulamaları da kapsar."/>
+                                   Text="Ücretsiz, hesapsız ve yerel. Sistem geneli mod önizleme aşamasında ve Windows yönetici onayı gerektirir."/>
                         <WrapPanel>
                             <Button x:Name="NetworkButton" Content="Sistem genelinde başlat" Style="{StaticResource Primary}" Click="Network_Click" Margin="0,0,8,5"/>
                             <Button x:Name="OpenBrowserButton" Content="Tarayıcıyı aç" Click="OpenBrowser_Click" Margin="0,0,0,5"/>

@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        VersionText.Text = $"Sürüm {ReleaseVersion.Current}";
         if (!SystemParameters.ClientAreaAnimation)
             UpdatePopup.PopupAnimation = System.Windows.Controls.Primitives.PopupAnimation.None;
         Loaded += (_, _) =>
@@ -194,14 +195,16 @@ public partial class MainWindow : Window
         {
             if (manual)
             {
-                ErrorText.Text = "CODEGA VPN güncel.";
+                ErrorText.Text = ReleaseVersion.Current.IsPreview
+                    ? $"Daha yeni bir sürüm bulunamadı. Yüklü önizleme {ReleaseVersion.Current}."
+                    : $"Daha yeni bir kararlı sürüm bulunamadı. Yüklü sürüm {ReleaseVersion.Current}.";
                 ErrorText.Foreground = (Brush)FindResource("Muted");
                 ErrorText.Visibility = Visibility.Visible;
             }
             return;
         }
 
-        var isNew = availableUpdate is null || update.Version > availableUpdate.Version;
+        var isNew = availableUpdate is null || update.Version.CompareTo(availableUpdate.Version) > 0;
         if (!isNew && !manual)
             return;
 

@@ -29,9 +29,9 @@ Güncelleme denetimi sırasında üstte bir ilerleme animasyonu görünür. Yeni
 
 Her iki dağıtım paketini tek derlemeden üretmek için Windows üzerinde PowerShell 7, .NET 8 SDK ve NSIS kullanın.
 
-    .\Installer\Build-WindowsPackages.ps1 -Release 1.3.0-preview.3 -MakeNsis makensis.exe
+    .\Installer\Build-WindowsPackages.ps1 -Release 1.3.1 -MakeNsis makensis.exe
 
-Uygulama açılışta ve açıkken her 30 dakikada bir GitHub’daki kararlı sürümü denetler. Uygulama öndeyken açılır pencere, arka planda veya simge durumundayken Windows bildirimi gösterir. Sürüm durumunu **Güncellemeleri denetle** düğmesiyle istediğiniz zaman kontrol edebilirsiniz.
+Ana ekranda kurulu sürüm numarası görünür. Uygulama açılışta ve açıkken her 30 dakikada bir yayımlanan güncellemeleri denetler. Kararlı paketler kararlı sürümleri, önizleme paketleri ise daha yeni önizlemeleri ve kararlı sürümleri denetler. Uygulama öndeyken açılır pencere, arka planda veya simge durumundayken Windows bildirimi gösterir. Sürüm durumunu **Güncellemeleri denetle** düğmesiyle istediğiniz zaman kontrol edebilirsiniz.
 
 ## Ağ bileşenleri
 

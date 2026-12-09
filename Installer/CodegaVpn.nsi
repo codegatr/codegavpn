@@ -17,6 +17,10 @@
   !error "APP_VERSION is required."
 !endif
 
+!ifndef RELEASE_LABEL
+  !define RELEASE_LABEL "${APP_VERSION}"
+!endif
+
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\CODEGA.VPN"
 Name "CODEGA VPN"
 OutFile "${OUTPUT}"
@@ -33,6 +37,7 @@ VIAddVersionKey /LANG=1055 "FileDescription" "CODEGA VPN Windows Kurulumu"
 VIAddVersionKey /LANG=1055 "CompanyName" "CODEGA"
 VIAddVersionKey /LANG=1055 "LegalCopyright" "CODEGA"
 VIAddVersionKey /LANG=1055 "FileVersion" "${APP_VERSION}"
+VIAddVersionKey /LANG=1055 "ProductVersion" "${RELEASE_LABEL}"
 
 !define MUI_ABORTWARNING
 !define MUI_ICON "${APP_ICON}"
@@ -88,7 +93,7 @@ Section "CODEGA VPN"
   CreateShortcut "$SMPROGRAMS\CODEGA VPN\CODEGA VPN.lnk" "$INSTDIR\CODEGA-VPN.exe"
   CreateShortcut "$SMPROGRAMS\CODEGA VPN\CODEGA VPN Kaldır.lnk" "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "CODEGA VPN"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${APP_VERSION}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${RELEASE_LABEL}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "CODEGA"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\CODEGA-VPN.exe,0"

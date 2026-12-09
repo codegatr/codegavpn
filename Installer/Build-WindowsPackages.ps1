@@ -19,7 +19,7 @@ if (($Release -split '-')[0] -ne $version) { throw 'Release label and the projec
 $compilerPath = (Get-Command $MakeNsis -CommandType Application).Source
 
 & (Join-Path $root 'Engine\Get-NetworkEngine.ps1')
-dotnet publish $project -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:IncludeSourceRevisionInInformationalVersion=false -o $payload
+dotnet publish $project -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:IncludeSourceRevisionInInformationalVersion=false "-p:InformationalVersion=$Release" -o $payload
 if ($LASTEXITCODE -ne 0) { throw 'Windows publish failed.' }
 
 $config = Get-Content -LiteralPath (Join-Path $root 'obj\project.assets.json') -Raw | ConvertFrom-Json -AsHashtable
@@ -56,7 +56,7 @@ Compress-Archive -LiteralPath $application,$manifest,$licenses -DestinationPath 
 
 $script = Join-Path $PSScriptRoot 'CodegaVpn.nsi'
 $icon = Join-Path $root 'Assets\CodegaVpnMark.ico'
-& $compilerPath '/V2' "/DPAYLOAD=$payload" "/DOUTPUT=$installer" "/DAPP_ICON=$icon" "/DAPP_VERSION=$version" $script
+& $compilerPath '/V2' "/DPAYLOAD=$payload" "/DOUTPUT=$installer" "/DAPP_ICON=$icon" "/DAPP_VERSION=$version" "/DRELEASE_LABEL=$Release" $script
 if ($LASTEXITCODE -ne 0) { throw 'Windows installer compilation failed.' }
 
 $manifest = Join-Path $dist "CODEGA-VPN-$Release-SHA256SUMS.txt"
