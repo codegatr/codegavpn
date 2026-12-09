@@ -1,25 +1,27 @@
 # CODEGA VPN
 
-CODEGA VPN, Windows 10 ve 11 x64 için ücretsiz ve hesapsız bir yerel web erişimi uygulamasıdır. Cihazınızdaki Shroudly motorunu başlatır ve Microsoft Edge veya Google Chrome’u ayrı bir yerel tarayıcı profiliyle açar.
+CODEGA VPN, Windows x64 için ücretsiz ve hesapsız yerel erişim uygulamasıdır. Sistem genelinde erişim modu, Windows’ta geçici bir sanal ağ bağdaştırıcısı açar. Tarayıcıya proxy ayarı girmeyen Windows uygulamalarının internet trafiği de bağdaştırıcıya yönlendirilir.
 
-## Kullanım
+## Sistem genelinde erişim
 
 1. Paketi açıp CODEGA-VPN.exe dosyasını çalıştırın.
-2. **Tarayıcıyı aç** düğmesini seçin ve site adresini açılan pencerede yazın.
-3. Yerel motoru durdurmak için CODEGA VPN uygulamasını kapatın. CODEGA’dan açılan tarayıcı pencerelerini de kapatın.
+2. **Sistem genelinde başlat** düğmesini seçin ve Windows’un yönetici onayını verin.
+3. Normal tarayıcınızı veya diğer Windows uygulamalarını kullanın.
+4. Kapatmak için **Sistem genelini durdur** düğmesine basın veya CODEGA VPN’den çıkın.
 
-Yerel motor tarayıcı trafiğini cihazda işler ve bağlantıyı mevcut internet hattından doğrudan kurar. Sunucu, kullanıcı adı veya parola girilmez. Sistem proxy ayarları ve normal tarayıcı profili etkilenmez. Diğer uygulamaların trafiği bu oturumun dışında kalır. Motor, ad çözümlemesinde bağımsız genel DNS çözücülerinden yararlanabilir.
+Hizmet için kullanıcı adı, parola veya uzak VPN sunucusu gerekmez. İnternet çıkışı kendi bağlantınızdır ve dış IP’niz değişmez. TCP trafiğini yerel Shroudly motoru işler. UDP ve ICMP mevcut internet bağlantısına yönlendirilir. IP adresine dayalı engeller veya sitelerin kendi erişim kuralları devam edebilir.
 
-Yerel işleme bazı DNS ve bağlantı filtrelerinde işe yarayabilir. Trafik uzak bir VPN çıkışına taşınmadığı için çıkış IP’niz değişmez. Hedef IP düzeyindeki engelleri veya sitenin kendi erişim kurallarını bu yöntemle aşmak garanti edilemez.
+**Tarayıcıyı aç** düğmesi ayrı bir Edge veya Chrome oturumunu yönetici onayı olmadan başlatır.
 
 ## Derleme ve güncellemeler
 
 Windows üzerinde .NET 8 SDK ile derleyin.
 
+    .\Engine\Get-NetworkEngine.ps1
     dotnet publish .\CodegaVpn.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o .\dist
 
-Uygulama açılırken ve açık kaldığı sürece 30 dakikada bir GitHub’daki kararlı sürümü kontrol eder. Yeni Windows x64 paketi bulunduğunda uygulama ön planda bir açılır pencere gösterir. Arka planda veya simge durumundaysa Windows bildirimini gösterir ve pencereye döndüğünüzde duyuruyu açar. Sürüm durumunu istediğiniz zaman **Güncellemeleri denetle** düğmesinden kontrol edebilirsiniz.
+Uygulama açılışta ve açıkken her 30 dakikada bir GitHub’daki kararlı sürümü denetler. Uygulama öndeyken açılır pencere, arka planda veya simge durumundayken Windows bildirimi gösterir. Sürüm durumunu **Güncellemeleri denetle** düğmesiyle istediğiniz zaman kontrol edebilirsiniz.
 
-## Ağ motoru
+## Ağ bileşenleri
 
-Motor, [Shroudly kaynak kodunun sabit bir sürümünden](https://github.com/umutxyp/Shroudly/tree/8f3a56ee8da411e390b7b6b0d302e4ea8be25e91) Windows x64 için derlendi. Motorun kaynak sürümü, derleme komutu ve lisansı [Engine klasöründe](Engine) belgelenmiştir.
+[Shroudly ve sing-box kaynakları, sabit sürümleri ve lisans bilgileri](Engine) dağıtımda kullanılan bağımlılıkları belgeler.

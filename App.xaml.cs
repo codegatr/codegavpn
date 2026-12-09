@@ -7,8 +7,14 @@ public partial class App : Application
     private Mutex? instance;
     private bool ownsInstance;
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
+        if (e.Args is ["--network-worker", var id])
+        {
+            await TunnelWorker.RunAsync(id);
+            Shutdown();
+            return;
+        }
         instance = new Mutex(true, @"Local\CODEGA-VPN-Browser", out ownsInstance);
         if (!ownsInstance)
         {
@@ -16,6 +22,7 @@ public partial class App : Application
             return;
         }
         base.OnStartup(e);
+        new MainWindow().Show();
     }
 
     protected override void OnExit(ExitEventArgs e)

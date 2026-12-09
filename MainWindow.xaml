@@ -103,11 +103,13 @@
                             <TextBlock x:Name="StatusText" Text="HAZIR" Foreground="{StaticResource Muted}" FontWeight="SemiBold" FontSize="12"
                                        AutomationProperties.LiveSetting="Polite"/>
                         </StackPanel>
-                        <TextBlock Text="Yerel web erişimi" FontSize="34" FontWeight="SemiBold" Margin="0,5,0,5"/>
+                        <TextBlock Text="Sistem genelinde erişim" FontSize="34" FontWeight="SemiBold" Margin="0,5,0,5"/>
                         <TextBlock Foreground="{StaticResource Muted}" Margin="0,0,0,17"
-                                   Text="Ücretsiz ve hesapsız. CODEGA’dan açılan tarayıcı oturumunda çalışır."/>
-                        <Button x:Name="OpenBrowserButton" Content="Tarayıcıyı aç" Style="{StaticResource Primary}"
-                                Click="OpenBrowser_Click" HorizontalAlignment="Left" MinWidth="144"/>
+                                   Text="Ücretsiz, hesapsız ve yerel. Windows yönetici onayıyla tarayıcı dışındaki uygulamaları da kapsar."/>
+                        <WrapPanel>
+                            <Button x:Name="NetworkButton" Content="Sistem genelinde başlat" Style="{StaticResource Primary}" Click="Network_Click" Margin="0,0,8,5"/>
+                            <Button x:Name="OpenBrowserButton" Content="Tarayıcıyı aç" Click="OpenBrowser_Click" Margin="0,0,0,5"/>
+                        </WrapPanel>
                     </StackPanel>
                     <Image Grid.Column="1" Source="Assets/CodegaVpnMark.png" Width="112" Height="112"
                            RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"/>

@@ -1,0 +1,36 @@
+{
+  "log": { "level": "info" },
+  "dns": {
+    "servers": [
+      { "type": "https", "tag": "public-dns", "server": "1.1.1.1", "path": "/dns-query" }
+    ],
+    "final": "public-dns"
+  },
+  "inbounds": [
+    {
+      "type": "tun",
+      "tag": "codega-tun",
+      "interface_name": "CODEGA VPN",
+      "address": ["198.18.193.1/30", "fdfe:6f64:6567:6130::1/126"],
+      "mtu": 1500,
+      "auto_route": true,
+      "strict_route": true,
+      "stack": "mixed",
+      "route_exclude_address": ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "100.64.0.0/10", "::1/128", "fc00::/7", "fe80::/10"]
+    }
+  ],
+  "outbounds": [
+    { "type": "direct", "tag": "network" },
+    { "type": "socks", "tag": "local-access", "server": "127.0.0.1", "server_port": 19385, "version": "5" }
+  ],
+  "route": {
+    "auto_detect_interface": true,
+    "default_domain_resolver": "public-dns",
+    "rules": [
+      { "port": 53, "action": "hijack-dns" },
+      { "process_name": ["shroudly-core.exe"], "outbound": "network" },
+      { "network": ["udp", "icmp"], "outbound": "network" }
+    ],
+    "final": "local-access"
+  }
+}

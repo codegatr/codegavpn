@@ -11,6 +11,7 @@ namespace CodegaVpn;
 public partial class MainWindow : Window
 {
     private readonly LocalSession session = new();
+    private readonly NetworkTunnel tunnel = new();
     private readonly DispatcherTimer statusTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly DispatcherTimer updateTimer = new() { Interval = TimeSpan.FromMinutes(30) };
     private readonly CancellationTokenSource updateLifetime = new();
@@ -46,6 +47,7 @@ public partial class MainWindow : Window
             closed = true;
             statusTimer.Stop();
             updateTimer.Stop();
+            tunnel.Dispose();
             session.Dispose();
             updateLifetime.Cancel();
             updateClient.Dispose();
@@ -81,9 +83,43 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void Network_Click(object sender, RoutedEventArgs e)
+    {
+        if (starting)
+            return;
+        starting = true;
+        ErrorText.Visibility = Visibility.Collapsed;
+        RenderStatus();
+        try
+        {
+            if (tunnel.IsRunning)
+                await tunnel.StopAsync();
+            else
+            {
+                await session.StartAsync();
+                if (!closed)
+                    await tunnel.StartAsync();
+            }
+        }
+        catch (Exception error)
+        {
+            if (!closed)
+                ShowError(error.Message);
+        }
+        finally
+        {
+            starting = false;
+            if (!closed)
+                RenderStatus();
+        }
+    }
+
     private void RenderStatus()
     {
-        StatusText.Text = starting ? "BAŞLATILIYOR" : session.IsRunning ? "YEREL MOTOR ETKİN" : "HAZIR";
+        StatusText.Text = starting ? "BEKLEYİN..." : tunnel.IsRunning ? "SİSTEM GENELİNDE ETKİN"
+            : session.IsRunning ? "YEREL MOTOR ETKİN" : "HAZIR";
+        NetworkButton.Content = tunnel.IsRunning ? "Sistem genelini durdur" : "Sistem genelinde başlat";
+        NetworkButton.IsEnabled = !starting;
         StatusDot.Fill = (Brush)FindResource(session.IsRunning ? "Accent" : "Muted");
         OpenBrowserButton.IsEnabled = !starting;
     }
