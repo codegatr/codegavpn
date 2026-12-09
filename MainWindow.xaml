@@ -70,10 +70,10 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0">
                         <Button x:Name="UpdateBannerAction" Content="Sürüm sayfası" Style="{StaticResource Primary}" Click="OpenUpdate_Click"/>
-                        <Button Content="Kapat" Margin="7,0,0,0" Click="DismissUpdate_Click"/>
+                        <Button x:Name="UpdateDismissButton" Content="Kapat" Margin="7,0,0,0" Click="DismissUpdate_Click"/>
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Güncelleme hazır" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/>
+                        <TextBlock x:Name="UpdateHeading" Text="Güncelleme hazır" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/>
                         <TextBlock x:Name="UpdateText" AutomationProperties.LiveSetting="Polite"/>
                     </StackPanel>
                 </DockPanel>
@@ -84,7 +84,7 @@
                         CornerRadius="14" Width="350" Padding="21" KeyboardNavigation.TabNavigation="Cycle"
                         AutomationProperties.Name="CODEGA VPN güncellemesi">
                     <StackPanel>
-                        <TextBlock Foreground="{StaticResource Accent}" FontSize="21" FontWeight="SemiBold" Text="Yeni sürüm hazır"/>
+                        <TextBlock Foreground="{StaticResource Accent}" x:Name="UpdatePopupHeading" FontSize="21" FontWeight="SemiBold" Text="Yeni sürüm mevcut"/>
                         <TextBlock x:Name="UpdatePopupText" Margin="0,7,0,17" Foreground="#ECF3FF"
                                    AutomationProperties.LiveSetting="Assertive"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

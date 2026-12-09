@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     };
     private AvailableUpdate? availableUpdate;
     private string? downloadedSetup;
+    private CancellationTokenSource? updateDownload;
     private bool applyingUpdate;
     private Forms.NotifyIcon? trayIcon;
     private System.Drawing.Icon? appIcon;
@@ -334,41 +335,21 @@ public partial class MainWindow : Window
 
             availableUpdate = update;
             var message = $"CODEGA VPN {update.Version} yayımlandı.";
+            var downloadCancelled = false;
             if (downloadedSetup is null && update.Installer is { } installer)
             {
-                var downloading = true;
-                SetUpdateMessage($"Sürüm {update.Version} indiriliyor…", canApply: false, busy: true);
-                UpdateCheckProgress.IsIndeterminate = false;
-                UpdateCheckProgress.Value = 0;
-                var progress = new Progress<int>(percent =>
-                {
-                    if (!closed && downloading)
-                        UpdateCheckProgress.Value = percent;
-                });
-                try
-                {
-                    var path = await UpdateInstaller.DownloadAsync(installer, progress, cancellationToken);
-                    if (closed || cancellationToken.IsCancellationRequested)
-                    {
-                        UpdateInstaller.Remove(path);
-                        return;
-                    }
-                    downloadedSetup = path;
-                }
-                catch (Exception error) when (error is HttpRequestException or System.IO.IOException or System.IO.InvalidDataException
-                                              or UnauthorizedAccessException or OperationCanceledException)
-                {
-                    if (closed || cancellationToken.IsCancellationRequested)
-                        return;
-                    message += " Otomatik indirme tamamlanamadı.";
-                }
-                finally { downloading = false; }
+                var result = await DownloadUpdateAsync(update, installer, cancellationToken);
+                downloadCancelled = result.Cancelled;
+                if (closed || cancellationToken.IsCancellationRequested)
+                    return;
+                if (result.Message is not null)
+                    message = result.Message;
             }
 
             if (downloadedSetup is not null)
                 message = $"Sürüm {update.Version} kuruluma hazır. Yeniden başlatırken açık bağlantılar kapanır.";
             SetUpdateMessage(message, canApply: downloadedSetup is not null);
-            if (isNew || manual || downloadedSetup is not null)
+            if (!downloadCancelled && (isNew || manual || downloadedSetup is not null))
             {
                 updatePopupPending = true;
                 ShowPendingUpdatePopup();
@@ -390,12 +371,81 @@ public partial class MainWindow : Window
         }
     }
 
+    private async Task<(string? Message, bool Cancelled)> DownloadUpdateAsync(AvailableUpdate update, UpdateAsset installer, CancellationToken cancel)
+    {
+        using var download = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        updateDownload = download;
+        UpdateDismissButton.Content = "İndirmeyi iptal et";
+        CheckUpdatesButton.Content = "İndiriliyor…";
+        UpdateCheckProgress.IsIndeterminate = false;
+
+        try
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                UpdateCheckProgress.Value = 0;
+                var phase = attempt == 1 ? "İndirme başlatılıyor" : "İndirme yeniden deneniyor";
+                SetUpdateMessage($"Sürüm {update.Version} · {phase}…", canApply: false, busy: true);
+                var receiving = true;
+                var progress = new Progress<int>(percent =>
+                {
+                    if (closed || !receiving || download.IsCancellationRequested)
+                        return;
+                    UpdateCheckProgress.Value = percent;
+                    UpdateText.Text = percent == 100
+                        ? $"Sürüm {update.Version} doğrulandı."
+                        : $"Sürüm {update.Version} indiriliyor · %{percent}";
+                });
+
+                try
+                {
+                    var path = await UpdateInstaller.DownloadAsync(installer, progress, download.Token);
+                    if (closed || download.IsCancellationRequested)
+                    {
+                        UpdateInstaller.Remove(path);
+                        return ("İndirme iptal edildi. Yeniden denetleyebilir veya sürüm sayfasını açabilirsiniz.", true);
+                    }
+                    downloadedSetup = path;
+                    return (null, false);
+                }
+                catch (Exception error) when (attempt == 1 && !download.IsCancellationRequested &&
+                                              error is TimeoutException or HttpRequestException { StatusCode: null })
+                {
+                    continue;
+                }
+                catch (OperationCanceledException) when (download.IsCancellationRequested)
+                {
+                    return ("İndirme iptal edildi. Yeniden denetleyebilir veya sürüm sayfasını açabilirsiniz.", true);
+                }
+                catch (TimeoutException error)
+                {
+                    return ($"{error.Message} Yeniden denetleyebilir veya sürüm sayfasını açabilirsiniz.", false);
+                }
+                catch (Exception error) when (error is HttpRequestException or System.IO.IOException
+                                              or System.IO.InvalidDataException or UnauthorizedAccessException)
+                {
+                    return ("Otomatik indirme tamamlanamadı. Yeniden denetleyebilir veya sürüm sayfasını açabilirsiniz.", false);
+                }
+                finally { receiving = false; }
+            }
+        }
+        finally
+        {
+            updateDownload = null;
+            if (!closed)
+                UpdateDismissButton.Content = "Kapat";
+        }
+    }
+
     private void SetUpdateMessage(string message, bool canApply, bool busy = false)
     {
+        UpdateHeading.Text = busy ? "Güncelleme indiriliyor" : canApply ? "Güncelleme hazır" : "Güncelleme mevcut";
+        UpdatePopupHeading.Text = canApply ? "Yeni sürüm hazır" : "Yeni sürüm mevcut";
         UpdateText.Text = message;
         UpdatePopupText.Text = message;
         UpdateBannerAction.Content = UpdatePopupAction.Content = canApply ? "Güncelle ve yeniden başlat" : "Sürüm sayfası";
-        UpdateBannerAction.IsEnabled = UpdatePopupAction.IsEnabled = !busy;
+        UpdateBannerAction.IsEnabled = true;
+        UpdatePopupAction.IsEnabled = !busy;
         UpdateNotice.Visibility = Visibility.Visible;
     }
 
@@ -511,6 +561,12 @@ public partial class MainWindow : Window
 
     private void DismissUpdate_Click(object sender, RoutedEventArgs e)
     {
+        if (updateDownload is { } activeDownload)
+        {
+            activeDownload.Cancel();
+            return;
+        }
+
         updatePopupPending = false;
         UpdatePopup.IsOpen = false;
         UpdateNotice.Visibility = Visibility.Collapsed;

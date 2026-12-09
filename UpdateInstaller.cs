@@ -32,6 +32,11 @@ internal static class UpdateInstaller
             await TransferAsync(client, asset, output, progress, timeout.Token);
             return path;
         }
+        catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+        {
+            Remove(path);
+            throw new TimeoutException("Güncelleme indirmesi toplam süre sınırını aştı.");
+        }
         catch
         {
             Remove(path);
@@ -39,26 +44,44 @@ internal static class UpdateInstaller
         }
     }
 
-    internal static async Task TransferAsync(HttpClient client, UpdateAsset asset, Stream output, IProgress<int> progress, CancellationToken cancel)
+    internal static async Task TransferAsync(HttpClient client, UpdateAsset asset, Stream output, IProgress<int> progress, CancellationToken cancel, TimeSpan? inactivityLimit = null)
     {
-        using var response = await OpenDownloadAsync(client, asset.Url, cancel);
+        using var inactivity = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        var limit = inactivityLimit ?? TimeSpan.FromSeconds(20);
+        var token = inactivity.Token;
+        try
+        {
+            inactivity.CancelAfter(limit);
+            await TransferCoreAsync(client, asset, output, progress, inactivity, limit, token);
+        }
+        catch (OperationCanceledException) when (!cancel.IsCancellationRequested && inactivity.IsCancellationRequested)
+        {
+            throw new TimeoutException("Güncelleme sunucusundan 20 saniye boyunca veri alınamadı.");
+        }
+    }
+
+    private static async Task TransferCoreAsync(HttpClient client, UpdateAsset asset, Stream output,
+        IProgress<int> progress, CancellationTokenSource inactivity, TimeSpan limit, CancellationToken token)
+    {
+        using var response = await OpenDownloadAsync(client, asset.Url, token);
         response.EnsureSuccessStatusCode();
         if (response.Content.Headers.ContentLength is { } declared && declared != asset.Length)
             throw new InvalidDataException("Paket boyutu yayımlanan değerle eşleşmiyor.");
 
-        await using var input = await response.Content.ReadAsStreamAsync(cancel);
+        await using var input = await response.Content.ReadAsStreamAsync(token);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[131072];
         long total = 0;
         var last = -1;
-        while (await input.ReadAsync(buffer, cancel) is > 0 and var count)
+        while (await input.ReadAsync(buffer, token) is > 0 and var count)
         {
             total += count;
             if (total > asset.Length)
                 throw new InvalidDataException("Paket yayımlanan boyuttan büyük.");
             hash.AppendData(buffer, 0, count);
-            await output.WriteAsync(buffer.AsMemory(0, count), cancel);
-            var percent = (int)(total * 100 / asset.Length);
+            inactivity.CancelAfter(limit);
+            await output.WriteAsync(buffer.AsMemory(0, count), token);
+            var percent = (int)Math.Min(99, total * 100 / asset.Length);
             if (percent != last)
             {
                 last = percent;
@@ -67,6 +90,7 @@ internal static class UpdateInstaller
         }
         if (total != asset.Length || !CryptographicOperations.FixedTimeEquals(hash.GetHashAndReset(), asset.Sha256))
             throw new InvalidDataException("Paketin SHA-256 doğrulaması başarısız oldu.");
+        progress.Report(100);
     }
 
     private static async Task<HttpResponseMessage> OpenDownloadAsync(HttpClient client, Uri uri, CancellationToken cancel)
