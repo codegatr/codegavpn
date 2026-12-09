@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace CodegaVpn;
 
-internal sealed record ConnectionOptions(string Dns, string[] DirectApps)
+internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool CompatibilityMode = false)
 {
     public const int MaxApps = 12;
     private const int MaxPathLength = 400;
@@ -75,7 +75,7 @@ internal sealed record ConnectionOptions(string Dns, string[] DirectApps)
     private static ConnectionOptions Normalize(ConnectionOptions? value) => new(
         value?.Dns is "quad9" or "adguard" ? value.Dns : StandardDns,
         (value?.DirectApps ?? []).Where(IsExecutablePath)
-            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxApps).ToArray());
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxApps).ToArray(), value?.CompatibilityMode == true);
 }
 
 internal static class TunnelConfiguration
@@ -84,6 +84,20 @@ internal static class TunnelConfiguration
     {
         var proxy = definition["outbounds"]!.AsArray().Single(outbound => outbound!["tag"]!.GetValue<string>() == "local-access")!;
         proxy["server_port"] = proxyPort;
+
+        if (options.CompatibilityMode)
+        {
+            var tun = definition["inbounds"]!.AsArray().Single()!;
+            tun["strict_route"] = false;
+            tun["dns_mode"] = "disabled";
+
+            var route = definition["route"]!.AsObject();
+            route.Remove("rules");
+            route.Remove("default_domain_resolver");
+            definition.Remove("dns");
+            definition["outbounds"]!.AsArray().Remove(proxy);
+            return;
+        }
 
         var (server, host) = options.Dns switch
         {

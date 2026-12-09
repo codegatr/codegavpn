@@ -154,25 +154,31 @@
                     BorderBrush="#2E466D" BorderThickness="1">
                 <Expander x:Name="ConnectionSettings" Header="Bağlantı ayarları" Foreground="#ECF3FF">
                     <StackPanel Margin="4,12,4,1">
-                        <TextBlock Text="Şifreli DNS" FontWeight="SemiBold" Margin="0,0,0,5"/>
-                        <ComboBox x:Name="DnsProfile" AutomationProperties.Name="Şifreli DNS" SelectedValuePath="Tag"
-                                  MaxWidth="320" HorizontalAlignment="Left" MinWidth="225" Padding="7"
-                                  SelectionChanged="DnsProfile_SelectionChanged">
-                            <ComboBoxItem Tag="cloudflare" Content="Cloudflare · Standart"/>
-                            <ComboBoxItem Tag="quad9" Content="Quad9 · Zararlı alan adları filtresi"/>
-                            <ComboBoxItem Tag="adguard" Content="AdGuard DNS · Reklam ve takipçi filtresi"/>
-                        </ComboBox>
-                        <TextBlock Text="Doğrudan bağlanan uygulamalar" FontWeight="SemiBold" Margin="0,13,0,5"/>
-                        <TextBlock Text="Bu uygulamalar yerel TCP işlemesini atlar. Windows DNS sorgularında seçilen profil kullanılır."
-                                   Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,8"/>
-                        <ListBox x:Name="DirectApps" AutomationProperties.Name="Doğrudan bağlanan uygulamalar"
-                                 MinHeight="43" MaxHeight="110" Background="#0F1928" Foreground="#ECF3FF"
-                                 BorderBrush="#445871" ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                                 SelectionChanged="DirectApps_SelectionChanged"/>
-                        <WrapPanel Margin="0,9,0,0">
-                            <Button Content="Uygulama ekle" Click="AddDirectApp_Click" Margin="0,0,7,3"/>
-                            <Button x:Name="RemoveDirectApp" Content="Seçileni kaldır" IsEnabled="False" Click="RemoveDirectApp_Click"/>
-                        </WrapPanel>
+                        <CheckBox x:Name="CompatibilityMode" Foreground="#ECF3FF" FontWeight="SemiBold"
+                                  Content="Uyumluluk modu" Checked="CompatibilityMode_Changed" Unchecked="CompatibilityMode_Changed"/>
+                        <TextBlock Text="Uygulamalar doğrudan bağlanır ve Windows DNS ayarları kullanılır."
+                                   Foreground="{StaticResource Muted}" FontSize="12" Margin="0,4,0,12"/>
+                        <StackPanel x:Name="AdvancedRoutingOptions">
+                            <TextBlock Text="Şifreli DNS" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                            <ComboBox x:Name="DnsProfile" AutomationProperties.Name="Şifreli DNS" SelectedValuePath="Tag"
+                                      MaxWidth="320" HorizontalAlignment="Left" MinWidth="225" Padding="7"
+                                      SelectionChanged="DnsProfile_SelectionChanged">
+                                <ComboBoxItem Tag="cloudflare" Content="Cloudflare · Standart"/>
+                                <ComboBoxItem Tag="quad9" Content="Quad9 · Zararlı alan adları filtresi"/>
+                                <ComboBoxItem Tag="adguard" Content="AdGuard DNS · Reklam ve takipçi filtresi"/>
+                            </ComboBox>
+                            <TextBlock Text="Doğrudan bağlanan uygulamalar" FontWeight="SemiBold" Margin="0,13,0,5"/>
+                            <TextBlock Text="Bu uygulamalar yerel TCP işlemesini atlar. Windows DNS sorgularında seçilen profil kullanılır."
+                                       Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,8"/>
+                            <ListBox x:Name="DirectApps" AutomationProperties.Name="Doğrudan bağlanan uygulamalar"
+                                     MinHeight="43" MaxHeight="110" Background="#0F1928" Foreground="#ECF3FF"
+                                     BorderBrush="#445871" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                     SelectionChanged="DirectApps_SelectionChanged"/>
+                            <WrapPanel Margin="0,9,0,0">
+                                <Button Content="Uygulama ekle" Click="AddDirectApp_Click" Margin="0,0,7,3"/>
+                                <Button x:Name="RemoveDirectApp" Content="Seçileni kaldır" IsEnabled="False" Click="RemoveDirectApp_Click"/>
+                            </WrapPanel>
+                        </StackPanel>
                         <TextBlock x:Name="ConnectionSettingsStatus" Foreground="{StaticResource Muted}" FontSize="12"
                                    Margin="0,7,0,0" AutomationProperties.LiveSetting="Polite"
                                    Text="Ayarlar bir sonraki sistem bağlantısında uygulanır."/>

@@ -14,6 +14,8 @@ public partial class MainWindow
     {
         connectionOptions = ConnectionOptions.Load();
         DnsProfile.SelectedValue = connectionOptions.Dns;
+        CompatibilityMode.IsChecked = connectionOptions.CompatibilityMode;
+        AdvancedRoutingOptions.IsEnabled = !connectionOptions.CompatibilityMode;
         DirectApps.ItemsSource = connectionOptions.DirectApps;
         loadingConnectionSettings = false;
     }
@@ -29,6 +31,23 @@ public partial class MainWindow
             DnsProfile.SelectedValue = connectionOptions.Dns;
             loadingConnectionSettings = false;
         }
+    }
+
+    private void CompatibilityMode_Changed(object sender, RoutedEventArgs e)
+    {
+        if (loadingConnectionSettings)
+            return;
+
+        var requested = CompatibilityMode.IsChecked == true;
+        if (SaveConnectionSettings(connectionOptions with { CompatibilityMode = requested }))
+        {
+            AdvancedRoutingOptions.IsEnabled = !requested;
+            return;
+        }
+
+        loadingConnectionSettings = true;
+        CompatibilityMode.IsChecked = connectionOptions.CompatibilityMode;
+        loadingConnectionSettings = false;
     }
 
     private void AddDirectApp_Click(object sender, RoutedEventArgs e)

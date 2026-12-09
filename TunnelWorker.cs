@@ -14,7 +14,7 @@ internal static class TunnelWorker
 
     public static async Task RunAsync(string id, string port)
     {
-        if (!Guid.TryParseExact(id, "N", out _) || !int.TryParse(port, out var proxyPort) || proxyPort is < 1024 or > 65535)
+        if (!Guid.TryParseExact(id, "N", out _) || !int.TryParse(port, out var proxyPort) || proxyPort is not (0 or >= 1024 and <= 65535))
             return;
 
         using var channel = new NamedPipeClientStream(".", NetworkTunnel.PipeName(id), PipeDirection.InOut,
@@ -34,6 +34,8 @@ internal static class TunnelWorker
 
             using var startupTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             var options = await ConnectionOptions.ReceiveAsync(channel, startupTimeout.Token);
+            if (options.CompatibilityMode != (proxyPort == 0))
+                throw new InvalidOperationException("Sistem geneli bağlantı ayarları geçersiz.");
 
             if (!AllocConsole())
                 throw new InvalidOperationException("Windows ağ motoru için bağımsız işlem açılamadı.");

@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     private bool showTunnelTraffic = true;
     private bool readingTraffic;
     private bool starting;
+    private bool activeCompatibilityMode;
     private bool closed;
 
     public MainWindow()
@@ -69,6 +70,10 @@ public partial class MainWindow : Window
         Deactivated += (_, _) => RefreshUpdatePopup();
         statusTimer.Tick += async (_, _) =>
         {
+            await StopIfLocalEngineExitedAsync();
+            if (closed)
+                return;
+
             RenderStatus();
             await RefreshTrafficAsync();
         };
@@ -152,13 +157,16 @@ public partial class MainWindow : Window
                 var baseline = await Task.Run(WindowsTunnelTraffic.Read);
                 if (closed)
                     return;
-                await session.StartAsync();
+                var options = connectionOptions;
+                if (!options.CompatibilityMode)
+                    await session.StartAsync();
                 if (closed)
                     return;
 
-                await tunnel.StartAsync(session.ProxyPort, connectionOptions);
+                await tunnel.StartAsync(session.ProxyPort, options);
                 if (closed)
                     return;
+                activeCompatibilityMode = options.CompatibilityMode;
                 tunnelTraffic = new TrafficSession(baseline);
                 showTunnelTraffic = true;
                 RenderTraffic();
@@ -178,13 +186,40 @@ public partial class MainWindow : Window
         }
     }
 
+    private async Task StopIfLocalEngineExitedAsync()
+    {
+        if (starting || exiting || activeCompatibilityMode || !tunnel.IsRunning || session.IsRunning)
+            return;
+
+        starting = true;
+        RenderStatus();
+        try
+        {
+            await tunnel.StopAsync();
+            if (!closed)
+                ShowError("Yerel ağ motoru kapandı. Normal bağlantıya dönmek için sistem geneli oturumu durduruldu.");
+        }
+        catch (Exception)
+        {
+            if (!closed)
+                ShowError("Yerel ağ motoru kapandı. Windows ağ bağdaştırıcısı kapatılırken bir hata oluştu.");
+        }
+        finally
+        {
+            starting = false;
+            if (!closed)
+                RenderStatus();
+        }
+    }
+
     private void RenderStatus()
     {
-        StatusText.Text = starting ? "BEKLEYİN..." : tunnel.IsRunning ? "SİSTEM GENELİNDE ETKİN"
+        StatusText.Text = starting ? "BEKLEYİN..." : tunnel.IsRunning
+            ? (activeCompatibilityMode ? "UYUMLULUK MODU ETKİN" : "SİSTEM GENELİNDE ETKİN")
             : session.IsRunning ? "YEREL MOTOR ETKİN" : "HAZIR";
         NetworkButton.Content = tunnel.IsRunning ? "Sistem genelini durdur" : "Sistem genelinde başlat";
         NetworkButton.IsEnabled = !starting && !exiting;
-        StatusDot.Fill = (Brush)FindResource(session.IsRunning ? "Accent" : "Muted");
+        StatusDot.Fill = (Brush)FindResource(tunnel.IsRunning || session.IsRunning ? "Accent" : "Muted");
         OpenBrowserButton.IsEnabled = !starting && !exiting;
         ConnectionSettings.IsEnabled = !starting && !exiting;
         if (trayIcon is not null)

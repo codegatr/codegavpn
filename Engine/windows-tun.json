@@ -29,8 +29,8 @@
     "rules": [
       { "port": 53, "action": "hijack-dns" },
       { "process_name": ["shroudly-core.exe"], "outbound": "network" },
-      { "network": ["udp", "icmp"], "outbound": "network" }
+      { "network": "tcp", "port": [80, 443], "outbound": "local-access" }
     ],
-    "final": "local-access"
+    "final": "network"
   }
 }
