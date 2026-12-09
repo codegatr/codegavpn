@@ -19,9 +19,17 @@ Hizmet için kullanıcı adı, parola veya uzak VPN sunucusu gerekmez. İnternet
 
 **Tarayıcıyı aç** düğmesi ayrı bir Edge veya Chrome oturumunu yönetici onayı olmadan başlatır.
 
+## Bağlantı ayarları
+
+- **Şifreli DNS** seçeneği sistem genelinde yakalanan DNS sorgularını HTTPS üzerinden çözer. Cloudflare varsayılandır. Quad9 zararlı alan adlarını, AdGuard DNS ise reklam ve izleyici alan adlarını filtreler. Kendi şifreli DNS’ini kullanan uygulamalar kendi sağlayıcılarıyla çalışabilir.
+- **Doğrudan bağlanan uygulamalar** listesine bir Windows .exe dosyası ekleyerek o uygulamanın bağlantılarında yerel TCP işlemesini atlayabilirsiniz. Windows DNS sorguları seçilen profili kullanmaya devam eder. Bu trafik sanal bağdaştırıcıda ölçüldüğünde oturum sayacına dahildir.
+- Ayarlar Windows kullanıcısı bazında saklanır ve bir sonraki sistem bağlantısında uygulanır.
+
+[Windows VPN özellikleri ve CODEGA VPN’e uyarlanan seçenekler](docs/vpn-platform-incelemesi.md)
+
 ## Oturum trafiği
 
-Ana ekrandaki **İndirme**, **Yükleme** ve **Toplam** sayaçları iki saniyede bir yenilenir. Sistem genelinde erişimde sayılar CODEGA VPN sanal bağdaştırıcısını, ayrı tarayıcı oturumunda ise yerel motoru ölçer. Bir sayının üzerinde fareyle beklediğinizde tam bayt değeri görünür. Yeni sistem oturumunda sayaçlar sıfırlanır. Bağlantı sona erdiğinde son okunan değerler ekranda kalır.
+Ana ekrandaki **İndirme**, **Yükleme** ve **Toplam** sayaçları iki saniyede bir yenilenir. Sistem genelinde erişimde sayılar CODEGA VPN sanal bağdaştırıcısını, ayrı tarayıcı oturumunda ise yerel motoru ölçer. İndirme ve yükleme hızı iki ölçüm arasındaki değişimden hesaplanır ve oturum süresi trafik kartında görünür. Bir toplamın üzerinde fareyle beklediğinizde tam bayt değeri görünür. Yeni sistem oturumunda sayaçlar sıfırlanır. Bağlantı sona erdiğinde son okunan değerler ekranda kalır.
 
 ## Arka plan ve bildirim alanı
 
@@ -33,7 +41,7 @@ Güncelleme denetimi sırasında üstte bir ilerleme animasyonu görünür. Yeni
 
 Her iki dağıtım paketini tek derlemeden üretmek için Windows üzerinde PowerShell 7, .NET 8 SDK ve NSIS kullanın.
 
-    .\Installer\Build-WindowsPackages.ps1 -Release 1.3.3 -MakeNsis makensis.exe
+    .\Installer\Build-WindowsPackages.ps1 -Release 1.4.0 -MakeNsis makensis.exe
 
 Ana ekranda kurulu sürüm numarası görünür. Uygulama açılışta ve açıkken her 30 dakikada bir yayımlanan güncellemeleri denetler. Kararlı paketler kararlı sürümleri, önizleme paketleri ise daha yeni önizlemeleri ve kararlı sürümleri denetler. Uygulama öndeyken açılır pencere, arka planda veya simge durumundayken Windows bildirimi gösterir. Sürüm durumunu **Güncellemeleri denetle** düğmesiyle istediğiniz zaman kontrol edebilirsiniz. Uygun güncelleme paketi uygulama içinde indirilir ve GitHub sürüm kaydındaki SHA-256 ile doğrulanır. **Güncelle ve yeniden başlat** seçeneği kurulu veya taşınabilir kopyayı bulunduğu klasörde günceller. Onaydan sonra uygulama ve açık bağlantıları kapanır, kurulum tamamlanınca uygulama yeniden açılır.
 

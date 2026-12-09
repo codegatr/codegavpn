@@ -32,6 +32,9 @@ internal static class TunnelWorker
             if (!new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
                 throw new InvalidOperationException("Sistem genelinde bağlantı Windows yönetici onayı gerektirir.");
 
+            using var startupTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            var options = await ConnectionOptions.ReceiveAsync(channel, startupTimeout.Token);
+
             if (!AllocConsole())
                 throw new InvalidOperationException("Windows ağ motoru için bağımsız işlem açılamadı.");
             hasConsole = true;
@@ -46,8 +49,7 @@ internal static class TunnelWorker
             using (var file = new FileStream(config, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 var definition = JsonNode.Parse(source)!.AsObject();
-                var proxy = definition["outbounds"]!.AsArray().Single(outbound => outbound?["tag"]?.GetValue<string>() == "local-access")!;
-                proxy["server_port"] = proxyPort;
+                TunnelConfiguration.Apply(definition, proxyPort, options);
                 await System.Text.Json.JsonSerializer.SerializeAsync(file, definition);
             }
 

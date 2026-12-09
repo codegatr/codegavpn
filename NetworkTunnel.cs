@@ -12,7 +12,7 @@ internal sealed class NetworkTunnel : IDisposable
 
     public bool IsRunning => completion is { IsCompleted: false };
 
-    public async Task StartAsync(int proxyPort)
+    public async Task StartAsync(int proxyPort, ConnectionOptions options)
     {
         if (IsRunning)
             return;
@@ -39,6 +39,7 @@ internal sealed class NetworkTunnel : IDisposable
 
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
             await connection.WaitForConnectionAsync(timeout.Token);
+            await options.SendAsync(connection, timeout.Token);
             var messages = new StreamReader(connection);
             var status = await messages.ReadLineAsync(timeout.Token);
             if (status != "ready")

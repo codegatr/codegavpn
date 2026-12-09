@@ -39,6 +39,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InitializeConnectionSettings();
         VersionText.Text = $"Sürüm {ReleaseVersion.Current}";
         if (!SystemParameters.ClientAreaAnimation)
             UpdatePopup.PopupAnimation = System.Windows.Controls.Primitives.PopupAnimation.None;
@@ -155,7 +156,7 @@ public partial class MainWindow : Window
                 if (closed)
                     return;
 
-                await tunnel.StartAsync(session.ProxyPort);
+                await tunnel.StartAsync(session.ProxyPort, connectionOptions);
                 if (closed)
                     return;
                 tunnelTraffic = new TrafficSession(baseline);
@@ -185,6 +186,7 @@ public partial class MainWindow : Window
         NetworkButton.IsEnabled = !starting && !exiting;
         StatusDot.Fill = (Brush)FindResource(session.IsRunning ? "Accent" : "Muted");
         OpenBrowserButton.IsEnabled = !starting && !exiting;
+        ConnectionSettings.IsEnabled = !starting && !exiting;
         if (trayIcon is not null)
         {
             trayIcon.Text = tunnel.IsRunning ? "CODEGA VPN - Sistem geneli etkin"
@@ -211,8 +213,8 @@ public partial class MainWindow : Window
         try
         {
             var sample = showTunnelTraffic ? await Task.Run(WindowsTunnelTraffic.Read) : await session.ReadTrafficAsync();
-            if (!closed && ReferenceEquals(meter, VisibleTraffic) && sample is { } observed)
-                meter.Observe(observed);
+            if (!closed && ReferenceEquals(meter, VisibleTraffic) && VisibleConnectionIsRunning)
+                meter.Observe(sample);
         }
         finally
         {
@@ -226,6 +228,13 @@ public partial class MainWindow : Window
     {
         var meter = VisibleTraffic;
         var running = VisibleConnectionIsRunning;
+        if (!running)
+            meter?.Stop();
+        TrafficDuration.Text = meter is null ? "" : string.Format("{0:00}:{1:00}:{2:00}",
+            (long)meter.Duration.TotalHours, meter.Duration.Minutes, meter.Duration.Seconds);
+        var speed = running ? meter?.PerSecond : null;
+        DownloadSpeed.Text = speed is { } down ? $"{TrafficBytes.Format(down.Download)}/sn" : "—";
+        UploadSpeed.Text = speed is { } up ? $"{TrafficBytes.Format(up.Upload)}/sn" : "—";
         TrafficScope.Text = meter is null ? "Oturum trafiği"
             : showTunnelTraffic ? (running ? "Sistem oturumu" : "Son sistem oturumu")
             : running ? "Tarayıcı oturumu" : "Son tarayıcı oturumu";

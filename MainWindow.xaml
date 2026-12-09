@@ -124,16 +124,24 @@
             <Border Background="#152139" BorderBrush="#2E466D" BorderThickness="1"
                     CornerRadius="13" Margin="0,14,0,0" Padding="16,13">
                 <StackPanel>
-                    <TextBlock x:Name="TrafficScope" Text="Oturum trafiği" FontSize="12"
-                               FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
+                    <DockPanel>
+                        <TextBlock x:Name="TrafficDuration" DockPanel.Dock="Right" FontSize="12"
+                                   Foreground="{StaticResource Muted}" AutomationProperties.Name="Oturum süresi"/>
+                        <TextBlock x:Name="TrafficScope" Text="Oturum trafiği" FontSize="12"
+                                   FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
+                    </DockPanel>
                     <UniformGrid Columns="3" Margin="0,9,0,0">
                         <StackPanel Margin="0,0,8,0">
                             <TextBlock Text="İndirme" Foreground="{StaticResource Muted}" FontSize="12"/>
                             <TextBlock x:Name="DownloadTraffic" Text="0 B" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/>
+                            <TextBlock x:Name="DownloadSpeed" Text="—" FontSize="12" Foreground="{StaticResource Muted}"
+                                       AutomationProperties.Name="İndirme hızı"/>
                         </StackPanel>
                         <StackPanel Margin="0,0,8,0">
                             <TextBlock Text="Yükleme" Foreground="{StaticResource Muted}" FontSize="12"/>
                             <TextBlock x:Name="UploadTraffic" Text="0 B" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource Brand}"/>
+                            <TextBlock x:Name="UploadSpeed" Text="—" FontSize="12" Foreground="{StaticResource Muted}"
+                                       AutomationProperties.Name="Yükleme hızı"/>
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="Toplam" Foreground="{StaticResource Muted}" FontSize="12"/>
@@ -141,6 +149,35 @@
                         </StackPanel>
                     </UniformGrid>
                 </StackPanel>
+            </Border>
+            <Border Margin="0,14,0,0" Padding="13,10" Background="#152139" CornerRadius="13"
+                    BorderBrush="#2E466D" BorderThickness="1">
+                <Expander x:Name="ConnectionSettings" Header="Bağlantı ayarları" Foreground="#ECF3FF">
+                    <StackPanel Margin="4,12,4,1">
+                        <TextBlock Text="Şifreli DNS" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                        <ComboBox x:Name="DnsProfile" AutomationProperties.Name="Şifreli DNS" SelectedValuePath="Tag"
+                                  MaxWidth="320" HorizontalAlignment="Left" MinWidth="225" Padding="7"
+                                  SelectionChanged="DnsProfile_SelectionChanged">
+                            <ComboBoxItem Tag="cloudflare" Content="Cloudflare · Standart"/>
+                            <ComboBoxItem Tag="quad9" Content="Quad9 · Zararlı alan adları filtresi"/>
+                            <ComboBoxItem Tag="adguard" Content="AdGuard DNS · Reklam ve takipçi filtresi"/>
+                        </ComboBox>
+                        <TextBlock Text="Doğrudan bağlanan uygulamalar" FontWeight="SemiBold" Margin="0,13,0,5"/>
+                        <TextBlock Text="Bu uygulamalar yerel TCP işlemesini atlar. Windows DNS sorgularında seçilen profil kullanılır."
+                                   Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,8"/>
+                        <ListBox x:Name="DirectApps" AutomationProperties.Name="Doğrudan bağlanan uygulamalar"
+                                 MinHeight="43" MaxHeight="110" Background="#0F1928" Foreground="#ECF3FF"
+                                 BorderBrush="#445871" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                 SelectionChanged="DirectApps_SelectionChanged"/>
+                        <WrapPanel Margin="0,9,0,0">
+                            <Button Content="Uygulama ekle" Click="AddDirectApp_Click" Margin="0,0,7,3"/>
+                            <Button x:Name="RemoveDirectApp" Content="Seçileni kaldır" IsEnabled="False" Click="RemoveDirectApp_Click"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="ConnectionSettingsStatus" Foreground="{StaticResource Muted}" FontSize="12"
+                                   Margin="0,7,0,0" AutomationProperties.LiveSetting="Polite"
+                                   Text="Ayarlar bir sonraki sistem bağlantısında uygulanır."/>
+                    </StackPanel>
+                </Expander>
             </Border>
             <TextBlock Margin="0,15,0,0" Foreground="{StaticResource Muted}" FontSize="12"
                        Text="Bağlantı mevcut internet hattınızdan çıkar. IP adresi üzerinden uygulanan engeller bu yöntemle aşılamayabilir."/>
