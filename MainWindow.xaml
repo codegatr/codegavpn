@@ -1,7 +1,7 @@
 <Window x:Class="CodegaVpn.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="CODEGA VPN" Icon="Assets/CodegaVpnMark.png" Width="740" Height="580" MinWidth="590" MinHeight="470"
+        Title="CODEGA VPN" Icon="Assets/CodegaVpnMark.png" Width="740" MinWidth="460" MinHeight="300" SizeToContent="Height"
         WindowStartupLocation="CenterScreen" Background="#0C111C" Foreground="#ECF3FF"
         FontFamily="Segoe UI" FontSize="14" Language="tr-TR" UseLayoutRounding="True">
     <Window.Resources>
@@ -52,7 +52,7 @@
             <Setter Property="BorderBrush" Value="#445871"/>
         </Style>
     </Window.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <ScrollViewer x:Name="DashboardScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="30,25">
             <DockPanel Margin="0,0,0,20">
                 <Button x:Name="CheckUpdatesButton" Content="Güncellemeleri denetle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="CheckUpdates_Click"/>
