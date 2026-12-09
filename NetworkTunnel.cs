@@ -30,7 +30,7 @@ internal sealed class NetworkTunnel : IDisposable
             var start = new ProcessStartInfo(executable) { UseShellExecute = true, Verb = "runas" };
             start.ArgumentList.Add("--network-worker");
             start.ArgumentList.Add(id);
-            start.ArgumentList.Add((options.CompatibilityMode ? 0 : proxyPort).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            start.ArgumentList.Add((options.WebProcessing ? proxyPort : 0).ToString(System.Globalization.CultureInfo.InvariantCulture));
             try { launcher = await Task.Run(() => Process.Start(start)); }
             catch (Win32Exception error) when (error.NativeErrorCode == 1223)
             {

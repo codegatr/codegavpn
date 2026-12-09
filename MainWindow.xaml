@@ -154,9 +154,9 @@
                     BorderBrush="#2E466D" BorderThickness="1">
                 <Expander x:Name="ConnectionSettings" Header="Bağlantı ayarları" Foreground="#ECF3FF">
                     <StackPanel Margin="4,12,4,1">
-                        <CheckBox x:Name="CompatibilityMode" Foreground="#ECF3FF" FontWeight="SemiBold"
-                                  Content="Uyumluluk modu" Checked="CompatibilityMode_Changed" Unchecked="CompatibilityMode_Changed"/>
-                        <TextBlock Text="Uygulamalar doğrudan bağlanır ve Windows DNS ayarları kullanılır."
+                        <CheckBox x:Name="WebProcessing" Foreground="#ECF3FF" FontWeight="SemiBold"
+                                  Content="Web işleme ve şifreli DNS" Checked="WebProcessing_Changed" Unchecked="WebProcessing_Changed"/>
+                        <TextBlock Text="Varsayılan bağlantı Windows DNS ayarlarını kullanır. Web işleme isteğe bağlıdır."
                                    Foreground="{StaticResource Muted}" FontSize="12" Margin="0,4,0,12"/>
                         <StackPanel x:Name="AdvancedRoutingOptions">
                             <TextBlock Text="Şifreli DNS" FontWeight="SemiBold" Margin="0,0,0,5"/>

@@ -14,8 +14,8 @@ public partial class MainWindow
     {
         connectionOptions = ConnectionOptions.Load();
         DnsProfile.SelectedValue = connectionOptions.Dns;
-        CompatibilityMode.IsChecked = connectionOptions.CompatibilityMode;
-        AdvancedRoutingOptions.IsEnabled = !connectionOptions.CompatibilityMode;
+        WebProcessing.IsChecked = connectionOptions.WebProcessing;
+        AdvancedRoutingOptions.IsEnabled = connectionOptions.WebProcessing;
         DirectApps.ItemsSource = connectionOptions.DirectApps;
         loadingConnectionSettings = false;
     }
@@ -33,20 +33,20 @@ public partial class MainWindow
         }
     }
 
-    private void CompatibilityMode_Changed(object sender, RoutedEventArgs e)
+    private void WebProcessing_Changed(object sender, RoutedEventArgs e)
     {
         if (loadingConnectionSettings)
             return;
 
-        var requested = CompatibilityMode.IsChecked == true;
-        if (SaveConnectionSettings(connectionOptions with { CompatibilityMode = requested }))
+        var requested = WebProcessing.IsChecked == true;
+        if (SaveConnectionSettings(connectionOptions with { WebProcessing = requested }))
         {
-            AdvancedRoutingOptions.IsEnabled = !requested;
+            AdvancedRoutingOptions.IsEnabled = requested;
             return;
         }
 
         loadingConnectionSettings = true;
-        CompatibilityMode.IsChecked = connectionOptions.CompatibilityMode;
+        WebProcessing.IsChecked = connectionOptions.WebProcessing;
         loadingConnectionSettings = false;
     }
 

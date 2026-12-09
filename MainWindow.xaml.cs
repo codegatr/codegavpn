@@ -34,7 +34,7 @@ public partial class MainWindow : Window
     private bool showTunnelTraffic = true;
     private bool readingTraffic;
     private bool starting;
-    private bool activeCompatibilityMode;
+    private bool activeWebProcessing;
     private bool closed;
 
     public MainWindow()
@@ -70,7 +70,7 @@ public partial class MainWindow : Window
         Deactivated += (_, _) => RefreshUpdatePopup();
         statusTimer.Tick += async (_, _) =>
         {
-            await StopIfLocalEngineExitedAsync();
+            await MonitorInternetAsync();
             if (closed)
                 return;
 
@@ -85,6 +85,7 @@ public partial class MainWindow : Window
             updateTimer.Stop();
             tunnel.Dispose();
             session.Dispose();
+            connectivity.Dispose();
             updateLifetime.Cancel();
             if (downloadedSetup is not null)
                 UpdateInstaller.Remove(downloadedSetup);
@@ -158,15 +159,33 @@ public partial class MainWindow : Window
                 if (closed)
                     return;
                 var options = connectionOptions;
-                if (!options.CompatibilityMode)
+                if (options.WebProcessing)
                     await session.StartAsync();
+                if (closed)
+                    return;
+
+                if (!await connectivity.IsReachableAsync())
+                {
+                    if (!closed)
+                        ShowError("İnternet doğrulanamadı. Windows bağlantısını korumak için sistem geneli mod açılmadı.");
+                    return;
+                }
                 if (closed)
                     return;
 
                 await tunnel.StartAsync(session.ProxyPort, options);
                 if (closed)
                     return;
-                activeCompatibilityMode = options.CompatibilityMode;
+                activeWebProcessing = options.WebProcessing;
+                if (!await connectivity.IsReachableAsync() && !closed && !await connectivity.IsReachableAsync())
+                {
+                    await StopForInternetAsync("Sistem geneli bağlantı açılınca internet erişimi doğrulanamadı.");
+                    return;
+                }
+                if (closed)
+                    return;
+
+                ResetInternetMonitor();
                 tunnelTraffic = new TrafficSession(baseline);
                 showTunnelTraffic = true;
                 RenderTraffic();
@@ -186,36 +205,10 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task StopIfLocalEngineExitedAsync()
-    {
-        if (starting || exiting || activeCompatibilityMode || !tunnel.IsRunning || session.IsRunning)
-            return;
-
-        starting = true;
-        RenderStatus();
-        try
-        {
-            await tunnel.StopAsync();
-            if (!closed)
-                ShowError("Yerel ağ motoru kapandı. Normal bağlantıya dönmek için sistem geneli oturumu durduruldu.");
-        }
-        catch (Exception)
-        {
-            if (!closed)
-                ShowError("Yerel ağ motoru kapandı. Windows ağ bağdaştırıcısı kapatılırken bir hata oluştu.");
-        }
-        finally
-        {
-            starting = false;
-            if (!closed)
-                RenderStatus();
-        }
-    }
-
     private void RenderStatus()
     {
         StatusText.Text = starting ? "BEKLEYİN..." : tunnel.IsRunning
-            ? (activeCompatibilityMode ? "UYUMLULUK MODU ETKİN" : "SİSTEM GENELİNDE ETKİN")
+            ? (activeWebProcessing ? "WEB İŞLEME ETKİN" : "SİSTEM GENELİNDE ETKİN · DOĞRUDAN")
             : session.IsRunning ? "YEREL MOTOR ETKİN" : "HAZIR";
         NetworkButton.Content = tunnel.IsRunning ? "Sistem genelini durdur" : "Sistem genelinde başlat";
         NetworkButton.IsEnabled = !starting && !exiting;

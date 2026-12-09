@@ -15,7 +15,9 @@ CODEGA VPN, Windows x64 için ücretsiz ve hesapsız yerel erişim uygulamasıd�
 3. Normal tarayıcınızı veya diğer Windows uygulamalarını kullanın.
 4. Kapatmak için **Sistem genelini durdur** düğmesine basın veya bildirim alanından **Çıkış** seçeneğini seçin.
 
-Hizmet için kullanıcı adı, parola veya uzak VPN sunucusu gerekmez. İnternet çıkışı kendi bağlantınızdır ve dış IP’niz değişmez. Varsayılan modda HTTP ve HTTPS için kullanılan 80 ve 443 numaralı TCP portlarını yerel Shroudly motoru işler. Diğer TCP portları, UDP ve ICMP mevcut internet bağlantısına yönlendirilir. IP adresine dayalı engeller veya sitelerin kendi erişim kuralları devam edebilir.
+Hizmet için kullanıcı adı, parola veya uzak VPN sunucusu gerekmez. İnternet çıkışı kendi bağlantınızdır ve dış IP’niz değişmez. Sistem genelinde erişim varsayılan olarak trafiği doğrudan yönlendirir ve Windows DNS ayarlarını kullanır. Web işleme açıldığında 80 ve 443 numaralı TCP portları yerel Shroudly motorundan geçer. IP adresine dayalı engeller veya sitelerin kendi erişim kuralları devam edebilir.
+
+CODEGA, sistem genelinde bağlantıyı açmadan önce ve bağlantı açıkken Microsoft ve Cloudflare için kısa HTTPS erişim denetimleri yapar. Art arda iki denetim de her iki hedefte başarısız olursa sanal bağdaştırıcıyı kapatır.
 
 **Tarayıcıyı aç** düğmesi ayrı bir Edge veya Chrome oturumunu yönetici onayı olmadan başlatır.
 
@@ -23,7 +25,7 @@ Hizmet için kullanıcı adı, parola veya uzak VPN sunucusu gerekmez. İnternet
 
 - **Şifreli DNS** seçeneği sistem genelinde yakalanan DNS sorgularını HTTPS üzerinden çözer. Cloudflare varsayılandır. Quad9 zararlı alan adlarını, AdGuard DNS ise reklam ve izleyici alan adlarını filtreler. Kendi şifreli DNS’ini kullanan uygulamalar kendi sağlayıcılarıyla çalışabilir.
 - **Doğrudan bağlanan uygulamalar** listesine bir Windows .exe dosyası ekleyerek o uygulamanın bağlantılarında yerel TCP işlemesini atlayabilirsiniz. Windows DNS sorguları seçilen profili kullanmaya devam eder. Bu trafik sanal bağdaştırıcıda ölçüldüğünde oturum sayacına dahildir.
-- **Uyumluluk modu**, sistem genelinde bağlantı açıkken uygulamalar hata veriyorsa kullanılabilir. Uygulama trafiği doğrudan yönlendirilir ve Windows’un DNS ayarları kullanılır. Oturum trafiği sanal bağdaştırıcı üzerinden ölçülmeye devam eder.
+- **Web işleme ve şifreli DNS** isteğe bağlıdır. Bu seçeneği açtığınızda uygulama istisnaları ve DNS profili kullanılabilir. Önceki sürümlerin DNS ve uygulama listeleri korunur.
 - Ayarlar Windows kullanıcısı bazında saklanır ve bir sonraki sistem bağlantısında uygulanır.
 
 [Windows VPN özellikleri ve CODEGA VPN’e uyarlanan seçenekler](docs/vpn-platform-incelemesi.md)
@@ -42,7 +44,7 @@ Güncelleme denetimi sırasında üstte bir ilerleme animasyonu görünür. Yeni
 
 Her iki dağıtım paketini tek derlemeden üretmek için Windows üzerinde PowerShell 7, .NET 8 SDK ve NSIS kullanın.
 
-    .\Installer\Build-WindowsPackages.ps1 -Release 1.4.2 -MakeNsis makensis.exe
+    .\Installer\Build-WindowsPackages.ps1 -Release 1.4.3 -MakeNsis makensis.exe
 
 Ana ekranda kurulu sürüm numarası görünür. Uygulama açılışta ve açıkken her 30 dakikada bir yayımlanan güncellemeleri denetler. Kararlı paketler kararlı sürümleri, önizleme paketleri ise daha yeni önizlemeleri ve kararlı sürümleri denetler. Uygulama öndeyken açılır pencere, arka planda veya simge durumundayken Windows bildirimi gösterir. Sürüm durumunu **Güncellemeleri denetle** düğmesiyle istediğiniz zaman kontrol edebilirsiniz. Uygun güncelleme paketi uygulama içinde indirilir ve GitHub sürüm kaydındaki SHA-256 ile doğrulanır. **Güncelle ve yeniden başlat** seçeneği kurulu veya taşınabilir kopyayı bulunduğu klasörde günceller. Onaydan sonra uygulama ve açık bağlantıları kapanır, kurulum tamamlanınca uygulama yeniden açılır.
 

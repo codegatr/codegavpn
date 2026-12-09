@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace CodegaVpn;
 
-internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool CompatibilityMode = false)
+internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool WebProcessing = false)
 {
     public const int MaxApps = 12;
     private const int MaxPathLength = 400;
@@ -75,7 +75,7 @@ internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool C
     private static ConnectionOptions Normalize(ConnectionOptions? value) => new(
         value?.Dns is "quad9" or "adguard" ? value.Dns : StandardDns,
         (value?.DirectApps ?? []).Where(IsExecutablePath)
-            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxApps).ToArray(), value?.CompatibilityMode == true);
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxApps).ToArray(), value?.WebProcessing == true);
 }
 
 internal static class TunnelConfiguration
@@ -85,10 +85,9 @@ internal static class TunnelConfiguration
         var proxy = definition["outbounds"]!.AsArray().Single(outbound => outbound!["tag"]!.GetValue<string>() == "local-access")!;
         proxy["server_port"] = proxyPort;
 
-        if (options.CompatibilityMode)
+        if (!options.WebProcessing)
         {
             var tun = definition["inbounds"]!.AsArray().Single()!;
-            tun["strict_route"] = false;
             tun["dns_mode"] = "disabled";
 
             var route = definition["route"]!.AsObject();
