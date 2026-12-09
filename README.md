@@ -1,45 +1,25 @@
 # CODEGA VPN
 
-CODEGA VPN, Windows 10 ve 11 için ücretsiz, Türkçe bir VPN istemcisidir. Ücretsiz trafik tüneli için Cloudflare WARP’ı, özel profiller için Windows’un yerleşik VPN altyapısını kullanır.
+CODEGA VPN, Windows 10 ve 11 x64 için ücretsiz ve hesapsız bir yerel web erişimi uygulamasıdır. Cihazınızdaki Shroudly motorunu başlatır ve Microsoft Edge veya Google Chrome’u ayrı bir yerel tarayıcı profiliyle açar.
 
-## Başlarken
+## Kullanım
 
-1. Windows x64 üzerinde `CODEGA-VPN.exe` dosyasını açın.
-2. Cloudflare WARP kurulu değilse **WARP kurulumunu aç** düğmesiyle resmi Windows kurulum sayfasına gidin. Kurulumdan sonra WARP’ı ilk kez açın ve ekrandaki adımları tamamlayın.
-3. CODEGA VPN’de **VPN’e bağlan** düğmesine basın. Düğme gerektiğinde WARP’ı yalnızca DNS modundan trafik tüneli moduna alır. Ücretsiz bağlantı için sunucu adresi veya ödeme bilgisi girmeniz gerekmez.
-4. **Bağlantıyı kes** düğmesi WARP bağlantısını kapatır. WARP çıkış noktasını otomatik seçer.
+1. Paketi açıp CODEGA-VPN.exe dosyasını çalıştırın.
+2. **Tarayıcıyı aç** düğmesini seçin ve site adresini açılan pencerede yazın.
+3. Yerel motoru durdurmak için CODEGA VPN uygulamasını kapatın. CODEGA’dan açılan tarayıcı pencerelerini de kapatın.
 
-**Opera VPN’i aç** düğmesi kurulu Opera’nın ayarlarını veya Opera’nın resmi yardım sayfasını açar. Opera’nın ücretsiz VPN’i açıkken koruma Opera tarayıcısındaki trafikle sınırlıdır.
+Yerel motor tarayıcı trafiğini cihazda işler ve bağlantıyı mevcut internet hattından doğrudan kurar. Sunucu, kullanıcı adı veya parola girilmez. Sistem proxy ayarları ve normal tarayıcı profili etkilenmez. Diğer uygulamaların trafiği bu oturumun dışında kalır. Motor, ad çözümlemesinde bağımsız genel DNS çözücülerinden yararlanabilir.
 
-## Windows VPN profilleri
+Yerel işleme bazı DNS ve bağlantı filtrelerinde işe yarayabilir. Trafik uzak bir VPN çıkışına taşınmadığı için çıkış IP’niz değişmez. Hedef IP düzeyindeki engelleri veya sitenin kendi erişim kurallarını bu yöntemle aşmak garanti edilemez.
 
-1. Windows x64 üzerinde `CODEGA-VPN.exe` dosyasını açın.
-2. VPN profilleri menüsünden bir Windows profili seçin. Yeni bağlantı için **Profil ekle** düğmesini kullanıp sunucunuzun alan adını veya IP adresini girin.
-3. **Bağlan** düğmesine basın. Sunucunuz gerektiriyorsa kimlik bilgilerini Windows’un bağlantı penceresine girin.
-4. **Bağlantıyı kes** düğmesiyle seçili tüneli kapatın. Profil düzenleme, silme ve kuruluşunuzun özel EAP ayarları için **Windows VPN ayarları** düğmesini kullanın.
-
-Yeni profiller kişisel IKEv2/EAP profili olarak açılır ve şifreleme gerektirir. **Yalnızca VPN rotalarını tünelle** seçeneği bölünmüş tüneli etkinleştirir. Bu modda gerekli kurumsal rotaları Windows’ta tanımlamanız gerekir. Uygulama parola almaz veya saklamaz. Uygulamayı kapatınca Windows mevcut tüneli açık tutar.
-
-Özel IKEv2 bağlantısında sunucu adresini, sertifika ve kimlik doğrulama gereksinimlerini kuruluşunuz sağlar.
-
-## Güncellemeler
-
-CODEGA VPN açılırken ve açık kaldığı sürece 30 dakikada bir GitHub’daki kararlı sürümü kontrol eder. Yeni bir Windows x64 paketi yayımlandığında uygulamanın üst bölümünde güncelleme baloncuğu görünür. Uygulama arka plandaysa Windows bildirim alanında da uyarı gösterilir. **Sürümü aç** düğmesi GitHub indirme sayfasını açar. İndirdiğiniz ZIP paketini açıp uygulamayı kapattıktan sonra eski EXE dosyasını yenisiyle değiştirin.
-
-## Windows x64 paketi
+## Derleme ve güncellemeler
 
 Windows üzerinde .NET 8 SDK ile derleyin.
 
-```powershell
-dotnet publish .\CodegaVpn.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o .\dist
-Get-FileHash -Algorithm SHA256 .\dist\CODEGA-VPN.exe
-```
+    dotnet publish .\CodegaVpn.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o .\dist
 
-Çıktı taşınabilir bir EXE’dir ve .NET çalışma zamanı pakete dahildir.
+Uygulama açılırken ve açık kaldığı sürece 30 dakikada bir GitHub’daki kararlı sürümü kontrol eder. Yeni Windows x64 paketi yayımlandığında güncelleme bildirimi gösterir.
 
-Yeni bir sürüm yayımlarken proje sürümünü yükseltin. GitHub Releases etiketini `v1.2.3`, Windows x64 ZIP dosyasını `CODEGA-VPN-1.2.3-win-x64.zip` biçiminde adlandırın. ZIP’e EXE’yi, SHA-256 özetini ve çalışma zamanı lisans belgelerini ekleyin.
+## Ağ motoru
 
-## Teknik inceleme
-
-Mimari kararlar ve incelenen Shroudly bileşenleri [Shroudly incelemesinde](docs/shroudly-incelemesi.md) yer alır.
-Opera ve diğer ücretsiz seçeneklerin kapsamı [sağlayıcı incelemesinde](docs/ucretsiz-vpn-incelemesi.md) yer alır.
+Motor, [Shroudly kaynak kodunun sabit bir sürümünden](https://github.com/umutxyp/Shroudly/tree/8f3a56ee8da411e390b7b6b0d302e4ea8be25e91) Windows x64 için derlendi. Motorun kaynak sürümü, derleme komutu ve lisansı [Engine klasöründe](Engine) belgelenmiştir.
