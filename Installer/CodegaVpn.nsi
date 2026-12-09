@@ -3,6 +3,7 @@
 !include "x64.nsh"
 !include "WinVer.nsh"
 !include "LogicLib.nsh"
+!include "FileFunc.nsh"
 
 !ifndef PAYLOAD
   !error "PAYLOAD is required."
@@ -30,6 +31,7 @@ RequestExecutionLevel user
 SetCompressor /SOLID lzma
 SetCompressorDictSize 16
 SetOverwrite on
+CRCCheck force
 BrandingText "CODEGA"
 VIProductVersion "${APP_VERSION}.0"
 VIAddVersionKey /LANG=1055 "ProductName" "CODEGA VPN"
@@ -54,6 +56,9 @@ VIAddVersionKey /LANG=1055 "ProductVersion" "${RELEASE_LABEL}"
 !insertmacro MUI_UNPAGE_FINISH
 !insertmacro MUI_LANGUAGE "Turkish"
 
+Var Updating
+Var PortableUpdate
+
 !macro RequireClosed
   System::Call 'kernel32::OpenMutexW(i 0x00100000, i 0, w "Local\CODEGA-VPN-Browser") p.r0'
   ${If} $0 != 0
@@ -76,6 +81,26 @@ Function .onInit
   ${EndIf}
   SetShellVarContext current
   SetRegView 64
+  ${GetParameters} $R0
+  ${GetOptions} $R0 "/CODEGAWAIT=" $R1
+  ${IfNot} ${Errors}
+    StrCpy $Updating 1
+    ${GetOptions} $R0 "/CODEGAPORTABLE" $R2
+    ${IfNot} ${Errors}
+      StrCpy $PortableUpdate 1
+    ${EndIf}
+    StrCpy $1 $R1
+    System::Call 'kernel32::OpenProcess(i 0x00100000, i 0, i r1) p.r2'
+    ${If} $2 != 0
+      System::Call 'kernel32::WaitForSingleObject(p r2, i 25000) i.r3'
+      System::Call 'kernel32::CloseHandle(p r2)'
+      ${If} $3 != 0
+        MessageBox MB_OK|MB_ICONEXCLAMATION "CODEGA VPN zamanında kapanmadı. Güncellemeyi tekrar başlatın."
+        SetErrorLevel 5
+        Abort
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
   !insertmacro RequireClosed
 FunctionEnd
 
@@ -83,10 +108,25 @@ Section "CODEGA VPN"
   SectionIn RO
   !insertmacro RequireClosed
   SetOutPath "$INSTDIR"
-  File "${PAYLOAD}\CODEGA-VPN.exe"
+  ClearErrors
+  File /oname=CODEGA-VPN.pending.exe "${PAYLOAD}\CODEGA-VPN.exe"
+  ${If} ${Errors}
+    Delete "$INSTDIR\CODEGA-VPN.pending.exe"
+    MessageBox MB_OK|MB_ICONSTOP "CODEGA VPN dosyası yazılamadı."
+    SetErrorLevel 5
+    Abort
+  ${EndIf}
+  System::Call 'kernel32::MoveFileExW(w "$INSTDIR\CODEGA-VPN.pending.exe", w "$INSTDIR\CODEGA-VPN.exe", i 0x9) i.r0'
+  ${If} $0 == 0
+    Delete "$INSTDIR\CODEGA-VPN.pending.exe"
+    MessageBox MB_OK|MB_ICONSTOP "CODEGA VPN dosyası değiştirilemedi. Önce uygulamadan çıkın."
+    SetErrorLevel 5
+    Abort
+  ${EndIf}
   SetOutPath "$INSTDIR\Licenses"
   File "${PAYLOAD}\Licenses\*.txt"
   SetOutPath "$INSTDIR"
+  ${If} $PortableUpdate != 1
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
   CreateDirectory "$SMPROGRAMS\CODEGA VPN"
@@ -101,12 +141,19 @@ Section "CODEGA VPN"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "QuietUninstallString" '$\"$INSTDIR\Uninstall.exe$\" /S'
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
+  ${EndIf}
 SectionEnd
 
 Section /o "Masaüstü kısayolu"
   CreateShortcut "$DESKTOP\CODEGA VPN.lnk" "$INSTDIR\CODEGA-VPN.exe"
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "DesktopShortcut" 1
 SectionEnd
+
+Function .onInstSuccess
+  ${If} $Updating == 1
+    Exec '$\"$INSTDIR\CODEGA-VPN.exe$\"'
+  ${EndIf}
+FunctionEnd
 
 Function un.onInit
   SetShellVarContext current

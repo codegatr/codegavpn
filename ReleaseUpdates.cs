@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace CodegaVpn;
 
-internal sealed record AvailableUpdate(ReleaseVersion Version, Uri ReleasePage);
+internal sealed record AvailableUpdate(ReleaseVersion Version, Uri ReleasePage, UpdateAsset? Installer);
 
 internal sealed class ReleaseUpdates(HttpClient client, ReleaseVersion? installed = null)
 {
@@ -51,12 +51,29 @@ internal sealed class ReleaseUpdates(HttpClient client, ReleaseVersion? installe
 
         var portable = $"CODEGA-VPN-{version}-win-x64.zip";
         var installer = $"CODEGA-VPN-{version}-Setup-win-x64.exe";
-        if (!release.GetProperty("assets").EnumerateArray().Any(asset =>
-                asset.GetProperty("state").GetString() == "uploaded" &&
-                asset.GetProperty("name").GetString() is { } name &&
-                (name == portable || name == installer)))
+        var assets = release.GetProperty("assets").EnumerateArray()
+            .Where(asset => asset.GetProperty("state").GetString() == "uploaded").ToArray();
+        if (!assets.Any(asset => asset.GetProperty("name").GetString() is { } name &&
+                                 (name == portable || name == installer)))
             return null;
 
-        return new AvailableUpdate(version, new Uri($"https://github.com/codegatr/codegavpn/releases/tag/{tag}"));
+        var page = new Uri($"https://github.com/codegatr/codegavpn/releases/tag/{tag}");
+        var download = new Uri($"https://github.com/codegatr/codegavpn/releases/download/{tag}/{installer}");
+        var setup = assets.FirstOrDefault(asset => asset.GetProperty("name").GetString() == installer);
+        return new AvailableUpdate(version, page, ReadInstaller(setup, download));
+    }
+
+    private static UpdateAsset? ReadInstaller(JsonElement asset, Uri expected)
+    {
+        if (asset.ValueKind != JsonValueKind.Object ||
+            !asset.TryGetProperty("browser_download_url", out var url) || url.GetString() != expected.AbsoluteUri ||
+            !asset.TryGetProperty("size", out var declaredSize) || !declaredSize.TryGetInt64(out var size) ||
+            size is < 1 or > UpdateInstaller.MaximumBytes ||
+            !asset.TryGetProperty("digest", out var value) || value.GetString() is not { } digest ||
+            digest.Length != 71 || !digest.StartsWith("sha256:", StringComparison.Ordinal) ||
+            !digest[7..].All(Uri.IsHexDigit))
+            return null;
+
+        return new UpdateAsset(expected, size, Convert.FromHexString(digest[7..]));
     }
 }

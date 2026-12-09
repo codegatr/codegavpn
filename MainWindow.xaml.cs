@@ -21,6 +21,8 @@ public partial class MainWindow : Window
         MaxResponseContentBufferSize = 1024 * 1024
     };
     private AvailableUpdate? availableUpdate;
+    private string? downloadedSetup;
+    private bool applyingUpdate;
     private Forms.NotifyIcon? trayIcon;
     private System.Drawing.Icon? appIcon;
     private bool updateChecking;
@@ -39,6 +41,7 @@ public partial class MainWindow : Window
         Loaded += (_, _) =>
         {
             InitializeTray();
+            _ = Task.Run(UpdateInstaller.CleanOldDownloads);
             statusTimer.Start();
             updateTimer.Start();
             _ = CheckForUpdateAsync();
@@ -69,6 +72,8 @@ public partial class MainWindow : Window
             tunnel.Dispose();
             session.Dispose();
             updateLifetime.Cancel();
+            if (downloadedSetup is not null)
+                UpdateInstaller.Remove(downloadedSetup);
             updateClient.Dispose();
             trayIcon?.ContextMenuStrip?.Dispose();
             trayIcon?.Dispose();
@@ -161,7 +166,7 @@ public partial class MainWindow : Window
 
     private async Task CheckForUpdateAsync(bool manual = false)
     {
-        if (updateChecking || closed || exiting)
+        if (updateChecking || closed || exiting || applyingUpdate)
             return;
 
         var cancellationToken = updateLifetime.Token;
@@ -169,18 +174,86 @@ public partial class MainWindow : Window
         SetUpdateCheckState(checking: true);
         if (manual)
             ErrorText.Visibility = Visibility.Collapsed;
-
-        AvailableUpdate? update;
         try
         {
-            update = await new ReleaseUpdates(updateClient).CheckAsync(cancellationToken);
+            var update = await new ReleaseUpdates(updateClient).CheckAsync(cancellationToken);
+            if (closed || cancellationToken.IsCancellationRequested)
+                return;
+            if (update is null)
+            {
+                if (manual)
+                {
+                    ErrorText.Text = ReleaseVersion.Current.IsPreview
+                        ? $"Daha yeni bir sürüm bulunamadı. Yüklü önizleme {ReleaseVersion.Current}."
+                        : $"Daha yeni bir kararlı sürüm bulunamadı. Yüklü sürüm {ReleaseVersion.Current}.";
+                    ErrorText.Foreground = (Brush)FindResource("Muted");
+                    ErrorText.Visibility = Visibility.Visible;
+                }
+                return;
+            }
+
+            var isNew = availableUpdate is null || update.Version.CompareTo(availableUpdate.Version) > 0;
+            if (isNew)
+            {
+                if (downloadedSetup is not null)
+                    UpdateInstaller.Remove(downloadedSetup);
+                downloadedSetup = null;
+            }
+            else if (downloadedSetup is not null && !manual)
+                return;
+
+            if (availableUpdate is not null && update.Version.CompareTo(availableUpdate.Version) < 0)
+                return;
+
+            availableUpdate = update;
+            var message = $"CODEGA VPN {update.Version} yayımlandı.";
+            if (downloadedSetup is null && update.Installer is { } installer)
+            {
+                var downloading = true;
+                SetUpdateMessage($"Sürüm {update.Version} indiriliyor…", canApply: false, busy: true);
+                UpdateCheckProgress.IsIndeterminate = false;
+                UpdateCheckProgress.Value = 0;
+                var progress = new Progress<int>(percent =>
+                {
+                    if (!closed && downloading)
+                        UpdateCheckProgress.Value = percent;
+                });
+                try
+                {
+                    var path = await UpdateInstaller.DownloadAsync(installer, progress, cancellationToken);
+                    if (closed || cancellationToken.IsCancellationRequested)
+                    {
+                        UpdateInstaller.Remove(path);
+                        return;
+                    }
+                    downloadedSetup = path;
+                }
+                catch (Exception error) when (error is HttpRequestException or System.IO.IOException or System.IO.InvalidDataException
+                                              or UnauthorizedAccessException or OperationCanceledException)
+                {
+                    if (closed || cancellationToken.IsCancellationRequested)
+                        return;
+                    message += " Otomatik indirme tamamlanamadı.";
+                }
+                finally { downloading = false; }
+            }
+
+            if (downloadedSetup is not null)
+                message = $"Sürüm {update.Version} kuruluma hazır. Yeniden başlatırken açık bağlantılar kapanır.";
+            SetUpdateMessage(message, canApply: downloadedSetup is not null);
+            if (isNew || manual || downloadedSetup is not null)
+            {
+                updatePopupPending = true;
+                ShowPendingUpdatePopup();
+                if (updatePopupPending && !manual)
+                    ShowUpdateBalloon(downloadedSetup is not null ? $"CODEGA VPN {update.Version} kuruluma hazır." : message);
+            }
         }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException
                                       or JsonException or KeyNotFoundException or InvalidOperationException)
         {
             if (manual && !closed)
                 ShowError("Güncelleme denetimi tamamlanamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.");
-            return;
         }
         finally
         {
@@ -188,35 +261,15 @@ public partial class MainWindow : Window
             if (!closed)
                 SetUpdateCheckState(checking: false);
         }
+    }
 
-        if (closed || cancellationToken.IsCancellationRequested)
-            return;
-        if (update is null)
-        {
-            if (manual)
-            {
-                ErrorText.Text = ReleaseVersion.Current.IsPreview
-                    ? $"Daha yeni bir sürüm bulunamadı. Yüklü önizleme {ReleaseVersion.Current}."
-                    : $"Daha yeni bir kararlı sürüm bulunamadı. Yüklü sürüm {ReleaseVersion.Current}.";
-                ErrorText.Foreground = (Brush)FindResource("Muted");
-                ErrorText.Visibility = Visibility.Visible;
-            }
-            return;
-        }
-
-        var isNew = availableUpdate is null || update.Version.CompareTo(availableUpdate.Version) > 0;
-        if (!isNew && !manual)
-            return;
-
-        availableUpdate = update;
-        var message = $"CODEGA VPN {update.Version} yayımlandı.";
+    private void SetUpdateMessage(string message, bool canApply, bool busy = false)
+    {
         UpdateText.Text = message;
         UpdatePopupText.Text = message;
+        UpdateBannerAction.Content = UpdatePopupAction.Content = canApply ? "Güncelle ve yeniden başlat" : "Sürüm sayfası";
+        UpdateBannerAction.IsEnabled = UpdatePopupAction.IsEnabled = !busy;
         UpdateNotice.Visibility = Visibility.Visible;
-        updatePopupPending = true;
-        ShowPendingUpdatePopup();
-        if (isNew && updatePopupPending)
-            ShowUpdateBalloon(message);
     }
 
     private void ShowPendingUpdatePopup()
@@ -327,7 +380,7 @@ public partial class MainWindow : Window
     private void ShowUpdateBalloon(string message) =>
         trayIcon?.ShowBalloonTip(8000, "CODEGA VPN güncellemesi", message, Forms.ToolTipIcon.Info);
 
-    private void OpenUpdate_Click(object sender, RoutedEventArgs e) => OpenUpdate();
+    private async void OpenUpdate_Click(object sender, RoutedEventArgs e) => await ApplyOrOpenUpdateAsync();
 
     private void DismissUpdate_Click(object sender, RoutedEventArgs e)
     {
@@ -336,20 +389,43 @@ public partial class MainWindow : Window
         UpdateNotice.Visibility = Visibility.Collapsed;
     }
 
-    private void OpenUpdate()
+    private async Task ApplyOrOpenUpdateAsync()
     {
-        if (availableUpdate is null)
+        if (availableUpdate is null || applyingUpdate || closed)
             return;
+
+        var update = availableUpdate;
+        updatePopupPending = false;
+        UpdatePopup.IsOpen = false;
+        if (downloadedSetup is null || update.Installer is not { } installer)
+        {
+            try { Process.Start(new ProcessStartInfo(update.ReleasePage.AbsoluteUri) { UseShellExecute = true })?.Dispose(); }
+            catch (Exception error) { ShowError(error.Message); }
+            return;
+        }
+
+        if (starting)
+        {
+            ShowError("Bağlantı işlemi bitince güncellemeyi yeniden başlatın.");
+            return;
+        }
+
+        applyingUpdate = true;
+        UpdateBannerAction.IsEnabled = UpdatePopupAction.IsEnabled = false;
         try
         {
-            updatePopupPending = false;
-            UpdatePopup.IsOpen = false;
-            Process.Start(new ProcessStartInfo(availableUpdate.ReleasePage.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+            await UpdateInstaller.LaunchAsync(downloadedSetup, installer, updateLifetime.Token);
+            downloadedSetup = null;
+            await ExitAsync();
         }
         catch (Exception error)
         {
-            ShowError(error.Message);
+            if (!closed)
+            {
+                ShowError(error.Message);
+                UpdateBannerAction.IsEnabled = UpdatePopupAction.IsEnabled = true;
+            }
         }
+        finally { applyingUpdate = false; }
     }
-
 }
