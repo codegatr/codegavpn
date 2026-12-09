@@ -1,0 +1,133 @@
+﻿Unicode true
+!include "MUI2.nsh"
+!include "x64.nsh"
+!include "WinVer.nsh"
+!include "LogicLib.nsh"
+
+!ifndef PAYLOAD
+  !error "PAYLOAD is required."
+!endif
+!ifndef OUTPUT
+  !error "OUTPUT is required."
+!endif
+!ifndef APP_ICON
+  !error "APP_ICON is required."
+!endif
+!ifndef APP_VERSION
+  !error "APP_VERSION is required."
+!endif
+
+!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\CODEGA.VPN"
+Name "CODEGA VPN"
+OutFile "${OUTPUT}"
+InstallDir "$LOCALAPPDATA\Programs\CODEGA VPN"
+InstallDirRegKey HKCU "${UNINSTALL_KEY}" "InstallLocation"
+RequestExecutionLevel user
+SetCompressor /SOLID lzma
+SetCompressorDictSize 16
+SetOverwrite on
+BrandingText "CODEGA"
+VIProductVersion "${APP_VERSION}.0"
+VIAddVersionKey /LANG=1055 "ProductName" "CODEGA VPN"
+VIAddVersionKey /LANG=1055 "FileDescription" "CODEGA VPN Windows Kurulumu"
+VIAddVersionKey /LANG=1055 "CompanyName" "CODEGA"
+VIAddVersionKey /LANG=1055 "LegalCopyright" "CODEGA"
+VIAddVersionKey /LANG=1055 "FileVersion" "${APP_VERSION}"
+
+!define MUI_ABORTWARNING
+!define MUI_ICON "${APP_ICON}"
+!define MUI_UNICON "${APP_ICON}"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\CODEGA-VPN.exe"
+!define MUI_FINISHPAGE_RUN_NOTCHECKED
+!insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_DIRECTORY
+!insertmacro MUI_PAGE_COMPONENTS
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_UNPAGE_FINISH
+!insertmacro MUI_LANGUAGE "Turkish"
+
+!macro RequireClosed
+  System::Call 'kernel32::OpenMutexW(i 0x00100000, i 0, w "Local\CODEGA-VPN-Browser") p.r0'
+  ${If} $0 != 0
+    System::Call 'kernel32::CloseHandle(p r0)'
+    IfSilent +2
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Devam etmek için CODEGA VPN uygulamasını kapatın."
+    SetErrorLevel 5
+    Abort
+  ${EndIf}
+!macroend
+
+Function .onInit
+  ${IfNot} ${IsNativeAMD64}
+    MessageBox MB_OK|MB_ICONSTOP "Bu paket Windows x64 içindir."
+    Abort
+  ${EndIf}
+  ${IfNot} ${AtLeastWin10}
+    MessageBox MB_OK|MB_ICONSTOP "CODEGA VPN için Windows 10 veya daha yeni bir sürüm gerekiyor."
+    Abort
+  ${EndIf}
+  SetShellVarContext current
+  SetRegView 64
+  !insertmacro RequireClosed
+FunctionEnd
+
+Section "CODEGA VPN"
+  SectionIn RO
+  !insertmacro RequireClosed
+  SetOutPath "$INSTDIR"
+  File "${PAYLOAD}\CODEGA-VPN.exe"
+  SetOutPath "$INSTDIR\Licenses"
+  File "${PAYLOAD}\Licenses\*.txt"
+  SetOutPath "$INSTDIR"
+  WriteUninstaller "$INSTDIR\Uninstall.exe"
+
+  CreateDirectory "$SMPROGRAMS\CODEGA VPN"
+  CreateShortcut "$SMPROGRAMS\CODEGA VPN\CODEGA VPN.lnk" "$INSTDIR\CODEGA-VPN.exe"
+  CreateShortcut "$SMPROGRAMS\CODEGA VPN\CODEGA VPN Kaldır.lnk" "$INSTDIR\Uninstall.exe"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "CODEGA VPN"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${APP_VERSION}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "CODEGA"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\CODEGA-VPN.exe,0"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '$\"$INSTDIR\Uninstall.exe$\"'
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "QuietUninstallString" '$\"$INSTDIR\Uninstall.exe$\" /S'
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
+SectionEnd
+
+Section /o "Masaüstü kısayolu"
+  CreateShortcut "$DESKTOP\CODEGA VPN.lnk" "$INSTDIR\CODEGA-VPN.exe"
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "DesktopShortcut" 1
+SectionEnd
+
+Function un.onInit
+  SetShellVarContext current
+  SetRegView 64
+  !insertmacro RequireClosed
+FunctionEnd
+
+Section "Uninstall"
+  ReadRegDWORD $0 HKCU "${UNINSTALL_KEY}" "DesktopShortcut"
+  ${If} $0 == 1
+    Delete "$DESKTOP\CODEGA VPN.lnk"
+  ${EndIf}
+  Delete "$SMPROGRAMS\CODEGA VPN\CODEGA VPN.lnk"
+  Delete "$SMPROGRAMS\CODEGA VPN\CODEGA VPN Kaldır.lnk"
+  RMDir "$SMPROGRAMS\CODEGA VPN"
+  Delete "$INSTDIR\Licenses\SHROUDLY-LICENSE.txt"
+  Delete "$INSTDIR\Licenses\SING-BOX-NOTICE.txt"
+  Delete "$INSTDIR\Licenses\SING-BOX-GPL-3.0.txt"
+  Delete "$INSTDIR\Licenses\NETWORK-SOURCE.txt"
+  Delete "$INSTDIR\Licenses\Microsoft.NETCore.App.Runtime.win-x64-LICENSE.TXT"
+  Delete "$INSTDIR\Licenses\Microsoft.NETCore.App.Runtime.win-x64-THIRD-PARTY-NOTICES.TXT"
+  Delete "$INSTDIR\Licenses\Microsoft.WindowsDesktop.App.Runtime.win-x64-LICENSE.txt"
+  Delete "$INSTDIR\Licenses\Microsoft.WindowsDesktop.App.Runtime.win-x64-THIRD-PARTY-NOTICES.TXT"
+  RMDir "$INSTDIR\Licenses"
+  Delete "$INSTDIR\CODEGA-VPN.exe"
+  Delete "$INSTDIR\Uninstall.exe"
+  DeleteRegKey HKCU "${UNINSTALL_KEY}"
+  RMDir "$INSTDIR"
+SectionEnd

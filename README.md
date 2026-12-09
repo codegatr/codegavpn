@@ -2,6 +2,12 @@
 
 CODEGA VPN, Windows x64 için ücretsiz ve hesapsız yerel erişim uygulamasıdır. Sistem genelinde erişim modu, Windows’ta geçici bir sanal ağ bağdaştırıcısı açar. Tarayıcıya proxy ayarı girmeyen Windows uygulamalarının internet trafiği de bağdaştırıcıya yönlendirilir.
 
+## Windows paketleri
+
+- **Kurulum EXE’si** uygulamayı Windows kullanıcınızın programlar klasörüne kurar, Başlat menüsüne ekler ve Windows Ayarları’ndan kaldırma seçeneği sunar. Kurulumda masaüstü kısayolu isteğe bağlıdır.
+- **Taşınabilir ZIP** dosyalarını bir klasöre çıkarıp CODEGA-VPN.exe’yi açın. Taşınabilir ve kurulum paketleri aynı uygulamayı içerir.
+- Kurulum için yönetici onayı gerekmez. Sistem genelinde ağ bağdaştırıcısını başlattığınızda Windows onay ister.
+
 ## Sistem genelinde erişim
 
 1. Paketi açıp CODEGA-VPN.exe dosyasını çalıştırın.
@@ -15,10 +21,9 @@ Hizmet için kullanıcı adı, parola veya uzak VPN sunucusu gerekmez. İnternet
 
 ## Derleme ve güncellemeler
 
-Windows üzerinde .NET 8 SDK ile derleyin.
+Her iki dağıtım paketini tek derlemeden üretmek için Windows üzerinde PowerShell 7, .NET 8 SDK ve NSIS kullanın.
 
-    .\Engine\Get-NetworkEngine.ps1
-    dotnet publish .\CodegaVpn.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o .\dist
+    .\Installer\Build-WindowsPackages.ps1 -Release 1.3.0-preview.2 -MakeNsis makensis.exe
 
 Uygulama açılışta ve açıkken her 30 dakikada bir GitHub’daki kararlı sürümü denetler. Uygulama öndeyken açılır pencere, arka planda veya simge durumundayken Windows bildirimi gösterir. Sürüm durumunu **Güncellemeleri denetle** düğmesiyle istediğiniz zaman kontrol edebilirsiniz.
 
