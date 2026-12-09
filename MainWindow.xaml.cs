@@ -101,7 +101,7 @@ public partial class MainWindow : Window
 
     private async void OpenBrowser_Click(object sender, RoutedEventArgs e)
     {
-        if (starting || exiting)
+        if (starting || exiting || applyingUpdate)
             return;
         starting = true;
         ErrorText.Visibility = Visibility.Collapsed;
@@ -141,7 +141,7 @@ public partial class MainWindow : Window
 
     private async void Network_Click(object sender, RoutedEventArgs e)
     {
-        if (starting || exiting)
+        if (starting || exiting || applyingUpdate)
             return;
         starting = true;
         ErrorText.Visibility = Visibility.Collapsed;
@@ -157,6 +157,15 @@ public partial class MainWindow : Window
             }
             else
             {
+                if (await CloudflareConnection.IsConnectedAsync())
+                {
+                    if (!closed)
+                        ShowError("Cloudflare One (WARP) etkin. İki bağlantının çakışmaması için CODEGA sistem geneli modu başlatılmadı.");
+                    return;
+                }
+                if (closed)
+                    return;
+
                 var baseline = await Task.Run(WindowsTunnelTraffic.Read);
                 if (closed)
                     return;
@@ -364,8 +373,9 @@ public partial class MainWindow : Window
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException
                                       or JsonException or KeyNotFoundException or InvalidOperationException)
         {
-            if (manual && !closed)
-                ShowError("Güncelleme denetimi tamamlanamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.");
+            if ((manual || availableUpdate is null) && !closed && !cancellationToken.IsCancellationRequested)
+                SetUpdateMessage("GitHub sürüm bilgisi alınamadı. Sürüm sayfasından kurulabilir veya taşınabilir pakete ulaşabilirsiniz.",
+                    canApply: downloadedSetup is not null);
         }
         finally
         {
@@ -540,7 +550,7 @@ public partial class MainWindow : Window
 
     internal void AllowSessionEnd() => exiting = true;
 
-    private async Task ExitAsync()
+    internal async Task ExitAsync()
     {
         if (exiting)
             return;
@@ -578,15 +588,15 @@ public partial class MainWindow : Window
 
     private async Task ApplyOrOpenUpdateAsync()
     {
-        if (availableUpdate is null || applyingUpdate || closed)
+        if (applyingUpdate || closed)
             return;
 
         var update = availableUpdate;
         updatePopupPending = false;
         UpdatePopup.IsOpen = false;
-        if (downloadedSetup is null || update.Installer is not { } installer)
+        if (downloadedSetup is null || update?.Installer is not { } installer)
         {
-            try { Process.Start(new ProcessStartInfo(update.ReleasePage.AbsoluteUri) { UseShellExecute = true })?.Dispose(); }
+            try { Process.Start(new ProcessStartInfo((update?.ReleasePage ?? ReleaseUpdates.PublicReleasePage).AbsoluteUri) { UseShellExecute = true })?.Dispose(); }
             catch (Exception error) { ShowError(error.Message); }
             return;
         }

@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 
@@ -9,17 +8,17 @@ internal sealed record AvailableUpdate(ReleaseVersion Version, Uri ReleasePage, 
 internal sealed class ReleaseUpdates(HttpClient client, ReleaseVersion? installed = null)
 {
     private const string ReleasesApi = "https://api.github.com/repos/codegatr/codegavpn/releases";
+    internal static readonly Uri PublicReleasePage = new("https://github.com/codegatr/codegavpn/releases/latest");
     private readonly ReleaseVersion current = installed ?? ReleaseVersion.Current;
 
     public async Task<AvailableUpdate?> CheckAsync(CancellationToken cancellationToken)
     {
         var feed = current.IsPreview ? ReleasesApi + "?per_page=30" : ReleasesApi + "/latest";
         using var request = new HttpRequestMessage(HttpMethod.Get, feed);
+        request.Headers.CacheControl = new System.Net.Http.Headers.CacheControlHeaderValue { NoCache = true };
         request.Headers.UserAgent.ParseAdd($"CODEGA-VPN/{current}");
         request.Headers.Accept.ParseAdd("application/vnd.github+json");
         using var response = await client.SendAsync(request, cancellationToken);
-        if (response.StatusCode == HttpStatusCode.NotFound)
-            return null;
         response.EnsureSuccessStatusCode();
 
         await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);

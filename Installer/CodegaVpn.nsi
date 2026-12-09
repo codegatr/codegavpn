@@ -89,24 +89,11 @@ Function .onInit
     ${IfNot} ${Errors}
       StrCpy $PortableUpdate 1
     ${EndIf}
-    StrCpy $1 $R1
-    System::Call 'kernel32::OpenProcess(i 0x00100000, i 0, i r1) p.r2'
-    ${If} $2 != 0
-      System::Call 'kernel32::WaitForSingleObject(p r2, i 25000) i.r3'
-      System::Call 'kernel32::CloseHandle(p r2)'
-      ${If} $3 != 0
-        MessageBox MB_OK|MB_ICONEXCLAMATION "CODEGA VPN zamanında kapanmadı. Güncellemeyi tekrar başlatın."
-        SetErrorLevel 5
-        Abort
-      ${EndIf}
-    ${EndIf}
   ${EndIf}
-  !insertmacro RequireClosed
 FunctionEnd
 
 Section "CODEGA VPN"
   SectionIn RO
-  !insertmacro RequireClosed
   SetOutPath "$INSTDIR"
   ClearErrors
   File /oname=CODEGA-VPN.pending.exe "${PAYLOAD}\CODEGA-VPN.exe"
@@ -116,10 +103,23 @@ Section "CODEGA VPN"
     SetErrorLevel 5
     Abort
   ${EndIf}
+  ClearErrors
+  ExecWait '$\"$INSTDIR\CODEGA-VPN.pending.exe$\" --prepare-update $\"$INSTDIR\CODEGA-VPN.exe$\"' $1
+  ${If} ${Errors}
+    StrCpy $1 5
+  ${EndIf}
+  ${If} $1 == 10
+    StrCpy $Updating 1
+  ${ElseIf} $1 != 0
+    Delete "$INSTDIR\CODEGA-VPN.pending.exe"
+    MessageBox MB_OK|MB_ICONSTOP "Çalışan CODEGA VPN kopyası güncellemeye hazırlanamadı. Mevcut dosya korunuyor." /SD IDOK
+    SetErrorLevel 5
+    Abort
+  ${EndIf}
   System::Call 'kernel32::MoveFileExW(w "$INSTDIR\CODEGA-VPN.pending.exe", w "$INSTDIR\CODEGA-VPN.exe", i 0x9) i.r0'
   ${If} $0 == 0
     Delete "$INSTDIR\CODEGA-VPN.pending.exe"
-    MessageBox MB_OK|MB_ICONSTOP "CODEGA VPN dosyası değiştirilemedi. Önce uygulamadan çıkın."
+    MessageBox MB_OK|MB_ICONSTOP "CODEGA VPN dosyası değiştirilemedi. Mevcut dosya korunuyor."
     SetErrorLevel 5
     Abort
   ${EndIf}
