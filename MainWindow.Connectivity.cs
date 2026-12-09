@@ -11,6 +11,18 @@ public partial class MainWindow
     private bool probingInternet;
     private int failedInternetProbes;
 
+    private async Task<bool> WaitForInternetAfterStartAsync(CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; attempt < 3 && !cancellationToken.IsCancellationRequested && tunnel.IsRunning; attempt++)
+        {
+            if (attempt > 0)
+                await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+            if (await connectivity.IsReachableAsync())
+                return true;
+        }
+        return false;
+    }
+
     private void ResetInternetMonitor()
     {
         failedInternetProbes = 0;
@@ -60,7 +72,12 @@ public partial class MainWindow
         try
         {
             await tunnel.StopAsync();
-            message = $"{reason} Windows bağlantısına dönmek için CODEGA sistem geneli oturumu kapatıldı.";
+            if (closed)
+                return;
+            var restored = await connectivity.IsReachableAsync();
+            message = restored
+                ? $"{reason} CODEGA oturumu kapatıldı ve Windows internet erişimi doğrulandı."
+                : $"{reason} CODEGA oturumu kapatıldı. Windows internet erişimi henüz doğrulanamadı.";
         }
         catch (Exception error) when (error is IOException or TimeoutException or InvalidOperationException)
         {

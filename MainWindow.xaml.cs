@@ -99,7 +99,9 @@ public partial class MainWindow : Window
         };
     }
 
-    private async void OpenBrowser_Click(object sender, RoutedEventArgs e)
+    private async void OpenBrowser_Click(object sender, RoutedEventArgs e) => await OpenLocalBrowserAsync();
+
+    private async Task OpenLocalBrowserAsync(Uri? page = null)
     {
         if (starting || exiting || applyingUpdate)
             return;
@@ -117,7 +119,7 @@ public partial class MainWindow : Window
             var baseline = newTrafficSession ? await session.ReadTrafficAsync() : null;
             if (closed)
                 return;
-            session.OpenBrowser();
+            session.OpenBrowser(page);
             if (newTrafficSession)
             {
                 browserTraffic = new TrafficSession(baseline);
@@ -189,7 +191,7 @@ public partial class MainWindow : Window
                     return;
                 activeWebProcessing = options.WebProcessing;
                 activePostQuantumDns = options.PostQuantumDns;
-                if (!await connectivity.IsReachableAsync() && !closed && !await connectivity.IsReachableAsync())
+                if (!await WaitForInternetAfterStartAsync(updateLifetime.Token) && !closed)
                 {
                     await StopForInternetAsync("Sistem geneli bağlantı açılınca internet erişimi doğrulanamadı.");
                     return;
@@ -227,7 +229,7 @@ public partial class MainWindow : Window
         NetworkButton.Content = tunnel.IsRunning ? "Sistem genelini durdur" : "Sistem genelinde başlat";
         NetworkButton.IsEnabled = !starting && !exiting;
         StatusDot.Fill = (Brush)FindResource(tunnel.IsRunning || session.IsRunning ? "Accent" : "Muted");
-        OpenBrowserButton.IsEnabled = !starting && !exiting;
+        OpenBrowserButton.IsEnabled = OpenDiscordButton.IsEnabled = !starting && !exiting;
         ConnectionSettings.IsEnabled = !starting && !exiting;
         if (trayIcon is not null)
         {

@@ -30,11 +30,11 @@ CODEGA, sistem genelinde bağlantıyı açmadan önce ve bağlantı açıkken Mi
 
 [Windows VPN özellikleri ve CODEGA VPN’e uyarlanan seçenekler](docs/vpn-platform-incelemesi.md)
 
-## Post-kuantum DNS ve Discord tanılaması
+## Post-kuantum DNS ve bağlantı tanılaması
 
 **Post-kuantum DNS** isteğe bağlıdır ve bir sonraki sistem bağlantısında uygulanır. CODEGA tarafından işlenen DNS sorguları Cloudflare çözümleyicisine TLS 1.3 ve hibrit X25519MLKEM768 ile gider. Bu profilde klasik TLS anahtar anlaşmasına geri dönüş yapılmaz. Kapsam CODEGA DNS trafiğidir. Ağ trafiği mevcut hattınızdan çıkar ve kendi DNS yöntemini kullanan uygulamalar ayrı çözümleyicilerle çalışabilir. [Cloudflare post-kuantum belgeleri](https://developers.cloudflare.com/ssl/post-quantum-cryptography/)
 
-**Discord bağlantısını test et**, Windows üzerinden Discord ağ geçidine hesap bilgisi göndermeden bir WebSocket bağlantısı kurar. Sonuç, ağ geçidine ulaşımı gösterir. Discord girişi, mesaj teslimi ve ses bağlantısı ayrı aşamalardır.
+**Bağlantı tanılaması**, Discord web uygulamasına, Windows x64 Discord güncelleme sunucusuna, Discord ağ geçidine ve CODEGA sürüm sunucusuna erişimi ayrı ayrı denetler. Testler mevcut Windows bağlantısını kullanır ve hesap bilgisi göndermez. Discord girişi ve ses bağlantısı ayrı aşamalardır. **Discord web uygulamasını aç** seçeneği web uygulamasını yerel motoru kullanan ayrı bir tarayıcı oturumunda açar.
 
 ## Oturum trafiği
 
@@ -50,7 +50,7 @@ Güncelleme denetimi sırasında üstte bir ilerleme animasyonu görünür. Yeni
 
 Her iki dağıtım paketini tek derlemeden üretmek için Windows üzerinde PowerShell 7, .NET 8 SDK ve NSIS kullanın.
 
-    .\Installer\Build-WindowsPackages.ps1 -Release 1.4.6 -MakeNsis makensis.exe
+    .\Installer\Build-WindowsPackages.ps1 -Release 1.4.7 -MakeNsis makensis.exe
 
 Ana ekranda kurulu sürüm numarası görünür. Uygulama açılışta ve açıkken her 30 dakikada bir yayımlanan güncellemeleri denetler. Kararlı paketler kararlı sürümleri, önizleme paketleri ise daha yeni önizlemeleri ve kararlı sürümleri denetler. Uygulama öndeyken açılır pencere, arka planda veya simge durumundayken Windows bildirimi gösterir. Sürüm durumunu **Güncellemeleri denetle** düğmesiyle istediğiniz zaman kontrol edebilirsiniz. Uygun güncelleme paketi uygulama içinde indirilir ve GitHub sürüm kaydındaki SHA-256 ile doğrulanır. **Güncelle ve yeniden başlat** seçeneği kurulu veya taşınabilir kopyayı bulunduğu klasörde günceller. Onaydan sonra uygulama ve açık bağlantıları kapanır, kurulum tamamlanınca uygulama yeniden açılır.
 

@@ -183,13 +183,25 @@
                                 <Button x:Name="RemoveDirectApp" Content="Seçileni kaldır" IsEnabled="False" Click="RemoveDirectApp_Click"/>
                             </WrapPanel>
                         </StackPanel>
-                        <Button x:Name="CheckDiscordButton" Content="Discord bağlantısını test et" HorizontalAlignment="Left"
-                                Margin="0,10,0,0" Click="CheckDiscord_Click"/>
-                        <TextBlock x:Name="DiscordDiagnosticStatus" Foreground="{StaticResource Muted}" FontSize="12"
-                                   Margin="0,6,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
                         <TextBlock x:Name="ConnectionSettingsStatus" Foreground="{StaticResource Muted}" FontSize="12"
                                    Margin="0,7,0,0" AutomationProperties.LiveSetting="Polite"
                                    Text="Ayarlar bir sonraki sistem bağlantısında uygulanır."/>
+                    </StackPanel>
+                </Expander>
+            </Border>
+            <Border Margin="0,10,0,0" Padding="13,10" Background="#152139" CornerRadius="13"
+                    BorderBrush="#2E466D" BorderThickness="1">
+                <Expander Header="Bağlantı tanılaması" Foreground="#ECF3FF">
+                    <StackPanel Margin="4,10,4,1">
+                        <WrapPanel>
+                            <Button x:Name="CheckConnectionButton" Content="Bağlantıları test et"
+                                    Click="CheckConnection_Click" Margin="0,0,7,3"/>
+                            <Button x:Name="OpenDiscordButton" Content="Discord web uygulamasını aç" Click="OpenDiscord_Click"/>
+                        </WrapPanel>
+                        <TextBlock Text="Test mevcut Windows bağlantısını kullanır. Hesap girişi ve sesli görüşme kapsam dışındadır."
+                                   Foreground="{StaticResource Muted}" FontSize="12" Margin="0,7,0,0"/>
+                        <TextBlock x:Name="ConnectionDiagnosticStatus" Foreground="{StaticResource Muted}" FontSize="12"
+                                   Margin="0,7,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
                     </StackPanel>
                 </Expander>
             </Border>

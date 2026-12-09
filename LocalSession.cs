@@ -97,7 +97,7 @@ internal sealed class LocalSession : IDisposable
         catch (JsonException) { }
     }
 
-    public void OpenBrowser()
+    public void OpenBrowser(Uri? page = null)
     {
         if (!IsRunning)
             throw new InvalidOperationException("Yerel ağ motoru etkin değil.");
@@ -117,7 +117,7 @@ internal sealed class LocalSession : IDisposable
         foreach (var argument in new[] {
             $"--user-data-dir={Path.Combine(Data, profile)}",
             $"--proxy-server=socks5://127.0.0.1:{ProxyPort}",
-            "--no-first-run", "--disable-quic", "--new-window", "about:blank"
+            "--no-first-run", "--disable-quic", "--new-window", page?.AbsoluteUri ?? "about:blank"
         })
             start.ArgumentList.Add(argument);
         Process.Start(start)?.Dispose();
