@@ -54,7 +54,7 @@ VIAddVersionKey /LANG=1055 "FileVersion" "${APP_VERSION}"
   ${If} $0 != 0
     System::Call 'kernel32::CloseHandle(p r0)'
     IfSilent +2
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Devam etmek için CODEGA VPN uygulamasını kapatın."
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Devam etmek için bildirim alanındaki CODEGA VPN simgesine sağ tıklayıp Çıkış seçeneğini seçin."
     SetErrorLevel 5
     Abort
   ${EndIf}

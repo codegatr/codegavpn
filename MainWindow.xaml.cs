@@ -21,24 +21,42 @@ public partial class MainWindow : Window
         MaxResponseContentBufferSize = 1024 * 1024
     };
     private AvailableUpdate? availableUpdate;
-    private Forms.NotifyIcon? updateIcon;
+    private Forms.NotifyIcon? trayIcon;
     private System.Drawing.Icon? appIcon;
     private bool updateChecking;
     private bool updatePopupPending;
+    private WindowState windowBeforeHiding = WindowState.Normal;
+    private bool exiting;
     private bool starting;
     private bool closed;
 
     public MainWindow()
     {
         InitializeComponent();
+        if (!SystemParameters.ClientAreaAnimation)
+            UpdatePopup.PopupAnimation = System.Windows.Controls.Primitives.PopupAnimation.None;
         Loaded += (_, _) =>
         {
+            InitializeTray();
             statusTimer.Start();
             updateTimer.Start();
             _ = CheckForUpdateAsync();
         };
         Activated += (_, _) => ShowPendingUpdatePopup();
-        StateChanged += (_, _) => RefreshUpdatePopup();
+        StateChanged += (_, _) =>
+        {
+            if (WindowState == WindowState.Minimized)
+                HideToTray();
+            else
+                windowBeforeHiding = WindowState;
+        };
+        Closing += (_, args) =>
+        {
+            if (exiting || trayIcon is null)
+                return;
+            args.Cancel = true;
+            HideToTray();
+        };
         Deactivated += (_, _) => RefreshUpdatePopup();
         statusTimer.Tick += (_, _) => RenderStatus();
         updateTimer.Tick += async (_, _) => await CheckForUpdateAsync();
@@ -51,7 +69,8 @@ public partial class MainWindow : Window
             session.Dispose();
             updateLifetime.Cancel();
             updateClient.Dispose();
-            updateIcon?.Dispose();
+            trayIcon?.ContextMenuStrip?.Dispose();
+            trayIcon?.Dispose();
             appIcon?.Dispose();
             updateLifetime.Dispose();
         };
@@ -59,7 +78,7 @@ public partial class MainWindow : Window
 
     private async void OpenBrowser_Click(object sender, RoutedEventArgs e)
     {
-        if (starting)
+        if (starting || exiting)
             return;
         starting = true;
         ErrorText.Visibility = Visibility.Collapsed;
@@ -85,7 +104,7 @@ public partial class MainWindow : Window
 
     private async void Network_Click(object sender, RoutedEventArgs e)
     {
-        if (starting)
+        if (starting || exiting)
             return;
         starting = true;
         ErrorText.Visibility = Visibility.Collapsed;
@@ -98,7 +117,7 @@ public partial class MainWindow : Window
             {
                 await session.StartAsync();
                 if (!closed)
-                    await tunnel.StartAsync();
+                    await tunnel.StartAsync(session.ProxyPort);
             }
         }
         catch (Exception error)
@@ -119,9 +138,14 @@ public partial class MainWindow : Window
         StatusText.Text = starting ? "BEKLEYİN..." : tunnel.IsRunning ? "SİSTEM GENELİNDE ETKİN"
             : session.IsRunning ? "YEREL MOTOR ETKİN" : "HAZIR";
         NetworkButton.Content = tunnel.IsRunning ? "Sistem genelini durdur" : "Sistem genelinde başlat";
-        NetworkButton.IsEnabled = !starting;
+        NetworkButton.IsEnabled = !starting && !exiting;
         StatusDot.Fill = (Brush)FindResource(session.IsRunning ? "Accent" : "Muted");
-        OpenBrowserButton.IsEnabled = !starting;
+        OpenBrowserButton.IsEnabled = !starting && !exiting;
+        if (trayIcon is not null)
+        {
+            trayIcon.Text = tunnel.IsRunning ? "CODEGA VPN - Sistem geneli etkin"
+                : session.IsRunning ? "CODEGA VPN - Yerel motor etkin" : "CODEGA VPN";
+        }
     }
 
     private void ShowError(string message)
@@ -136,12 +160,12 @@ public partial class MainWindow : Window
 
     private async Task CheckForUpdateAsync(bool manual = false)
     {
-        if (updateChecking || closed)
+        if (updateChecking || closed || exiting)
             return;
 
         var cancellationToken = updateLifetime.Token;
         updateChecking = true;
-        CheckUpdatesButton.IsEnabled = false;
+        SetUpdateCheckState(checking: true);
         if (manual)
             ErrorText.Visibility = Visibility.Collapsed;
 
@@ -161,7 +185,7 @@ public partial class MainWindow : Window
         {
             updateChecking = false;
             if (!closed)
-                CheckUpdatesButton.IsEnabled = true;
+                SetUpdateCheckState(checking: false);
         }
 
         if (closed || cancellationToken.IsCancellationRequested)
@@ -194,7 +218,7 @@ public partial class MainWindow : Window
 
     private void ShowPendingUpdatePopup()
     {
-        if (closed || !updatePopupPending || !IsActive || WindowState == WindowState.Minimized)
+        if (closed || !updatePopupPending || !IsVisible || !IsActive || WindowState == WindowState.Minimized)
             return;
 
         updatePopupPending = false;
@@ -215,22 +239,90 @@ public partial class MainWindow : Window
 
     private void CloseUpdatePopup_Click(object sender, RoutedEventArgs e) => UpdatePopup.IsOpen = false;
 
-    private void ShowUpdateBalloon(string message)
+    private void SetUpdateCheckState(bool checking)
     {
-        if (updateIcon is null)
-        {
-            appIcon = Environment.ProcessPath is { } path ? System.Drawing.Icon.ExtractAssociatedIcon(path) : null;
-            updateIcon = new Forms.NotifyIcon
-            {
-                Icon = appIcon ?? System.Drawing.SystemIcons.Information,
-                Text = "CODEGA VPN",
-                Visible = true
-            };
-            updateIcon.BalloonTipClicked += (_, _) => Dispatcher.Invoke(OpenUpdate);
-        }
-        updateIcon.Visible = true;
-        updateIcon.ShowBalloonTip(8000, "CODEGA VPN güncellemesi", message, Forms.ToolTipIcon.Info);
+        CheckUpdatesButton.IsEnabled = !checking;
+        CheckUpdatesButton.Content = checking ? "Denetleniyor…" : "Güncellemeleri denetle";
+        UpdateCheckProgress.Visibility = checking ? Visibility.Visible : Visibility.Hidden;
+        UpdateCheckProgress.IsIndeterminate = checking && SystemParameters.ClientAreaAnimation;
+        UpdateCheckProgress.Value = checking ? 45 : 0;
     }
+
+    private void InitializeTray()
+    {
+        if (trayIcon is not null)
+            return;
+        appIcon = Environment.ProcessPath is { } path ? System.Drawing.Icon.ExtractAssociatedIcon(path) : null;
+        var menu = new Forms.ContextMenuStrip();
+        menu.Items.Add("CODEGA VPN’i aç", null, (_, _) => Dispatcher.BeginInvoke(ShowFromTray));
+        menu.Items.Add("Güncellemeleri denetle", null, (_, _) => Dispatcher.BeginInvoke(async () =>
+        {
+            ShowFromTray();
+            await CheckForUpdateAsync(manual: true);
+        }));
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        menu.Items.Add("Çıkış", null, (_, _) => Dispatcher.BeginInvoke(async () => await ExitAsync()));
+        trayIcon = new Forms.NotifyIcon
+        {
+            Icon = appIcon ?? System.Drawing.SystemIcons.Information,
+            Text = "CODEGA VPN",
+            ContextMenuStrip = menu,
+            Visible = true
+        };
+        trayIcon.MouseDoubleClick += (_, args) =>
+        {
+            if (args.Button == Forms.MouseButtons.Left)
+                Dispatcher.BeginInvoke(ShowFromTray);
+        };
+        trayIcon.BalloonTipClicked += (_, _) => Dispatcher.BeginInvoke(ShowFromTray);
+        RenderStatus();
+    }
+
+    private void HideToTray()
+    {
+        if (exiting || trayIcon is null)
+            return;
+        if (UpdatePopup.IsOpen)
+        {
+            UpdatePopup.IsOpen = false;
+            updatePopupPending = true;
+        }
+        Hide();
+    }
+
+    internal void ShowFromTray()
+    {
+        if (closed || exiting)
+            return;
+        var previousState = windowBeforeHiding;
+        Show();
+        WindowState = previousState;
+        Activate();
+        ShowPendingUpdatePopup();
+    }
+
+    internal void AllowSessionEnd() => exiting = true;
+
+    private async Task ExitAsync()
+    {
+        if (exiting)
+            return;
+        exiting = true;
+        RenderStatus();
+        try
+        {
+            if (tunnel.IsRunning)
+                await tunnel.StopAsync();
+        }
+        catch (Exception error) when (error is TimeoutException or System.IO.IOException or ObjectDisposedException)
+        {
+            tunnel.Dispose();
+        }
+        finally { Close(); }
+    }
+
+    private void ShowUpdateBalloon(string message) =>
+        trayIcon?.ShowBalloonTip(8000, "CODEGA VPN güncellemesi", message, Forms.ToolTipIcon.Info);
 
     private void OpenUpdate_Click(object sender, RoutedEventArgs e) => OpenUpdate();
 
@@ -239,8 +331,6 @@ public partial class MainWindow : Window
         updatePopupPending = false;
         UpdatePopup.IsOpen = false;
         UpdateNotice.Visibility = Visibility.Collapsed;
-        if (updateIcon is not null)
-            updateIcon.Visible = false;
     }
 
     private void OpenUpdate()

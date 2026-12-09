@@ -12,7 +12,7 @@ internal sealed class NetworkTunnel : IDisposable
 
     public bool IsRunning => completion is { IsCompleted: false };
 
-    public async Task StartAsync()
+    public async Task StartAsync(int proxyPort)
     {
         if (IsRunning)
             return;
@@ -30,6 +30,7 @@ internal sealed class NetworkTunnel : IDisposable
             var start = new ProcessStartInfo(executable) { UseShellExecute = true, Verb = "runas" };
             start.ArgumentList.Add("--network-worker");
             start.ArgumentList.Add(id);
+            start.ArgumentList.Add(proxyPort.ToString(System.Globalization.CultureInfo.InvariantCulture));
             try { launcher = await Task.Run(() => Process.Start(start)); }
             catch (Win32Exception error) when (error.NativeErrorCode == 1223)
             {

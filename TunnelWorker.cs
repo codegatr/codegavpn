@@ -4,6 +4,7 @@ using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Principal;
+using System.Text.Json.Nodes;
 
 namespace CodegaVpn;
 
@@ -11,9 +12,9 @@ internal static class TunnelWorker
 {
     private const uint CtrlC = 0;
 
-    public static async Task RunAsync(string id)
+    public static async Task RunAsync(string id, string port)
     {
-        if (!Guid.TryParseExact(id, "N", out _))
+        if (!Guid.TryParseExact(id, "N", out _) || !int.TryParse(port, out var proxyPort) || proxyPort is < 1024 or > 65535)
             return;
 
         using var channel = new NamedPipeClientStream(".", NetworkTunnel.PipeName(id), PipeDirection.InOut,
@@ -43,7 +44,12 @@ internal static class TunnelWorker
             config = Path.Combine(Path.GetDirectoryName(binary)!, $"{id}.json");
             using (var source = Payload("windows-tun.json"))
             using (var file = new FileStream(config, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                await source.CopyToAsync(file);
+            {
+                var definition = JsonNode.Parse(source)!.AsObject();
+                var proxy = definition["outbounds"]!.AsArray().Single(outbound => outbound?["tag"]?.GetValue<string>() == "local-access")!;
+                proxy["server_port"] = proxyPort;
+                await System.Text.Json.JsonSerializer.SerializeAsync(file, definition);
+            }
 
             var start = new ProcessStartInfo(binary)
             {

@@ -9,7 +9,8 @@ namespace CodegaVpn;
 internal sealed class LocalSession : IDisposable
 {
     private Process? engine;
-    private const int Port = 19385;
+    private const int PreferredPort = 19385;
+    public int ProxyPort { get; private set; }
 
     private static readonly string Data = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CODEGA VPN");
@@ -21,6 +22,7 @@ internal sealed class LocalSession : IDisposable
         if (IsRunning)
             return;
         Dispose();
+        ProxyPort = FindAvailablePort();
         var start = new ProcessStartInfo(ExtractEngine())
         {
             UseShellExecute = false,
@@ -29,7 +31,7 @@ internal sealed class LocalSession : IDisposable
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
-        foreach (var argument in new[] { "--listen", "127.0.0.1", "--port", Port.ToString(), "--auto", "--doh" })
+        foreach (var argument in new[] { "--listen", "127.0.0.1", "--port", ProxyPort.ToString(), "--auto", "--doh" })
             start.ArgumentList.Add(argument);
 
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -67,14 +69,29 @@ internal sealed class LocalSession : IDisposable
         var browser = paths.Select(item => Path.Combine(Environment.GetFolderPath(item.Item1), item.Item2))
                            .FirstOrDefault(File.Exists)
             ?? throw new FileNotFoundException("Microsoft Edge veya Google Chrome bulunamadı.");
+        var profile = ProxyPort == PreferredPort ? "Browser" : $"Browser-{ProxyPort}";
         var start = new ProcessStartInfo(browser) { UseShellExecute = false };
         foreach (var argument in new[] {
-            $"--user-data-dir={Path.Combine(Data, "Browser")}",
-            $"--proxy-server=socks5://127.0.0.1:{Port}",
+            $"--user-data-dir={Path.Combine(Data, profile)}",
+            $"--proxy-server=socks5://127.0.0.1:{ProxyPort}",
             "--no-first-run", "--disable-quic", "--new-window", "about:blank"
         })
             start.ArgumentList.Add(argument);
         Process.Start(start)?.Dispose();
+    }
+
+    private static int FindAvailablePort()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, PreferredPort);
+        try { listener.Start(); }
+        catch (SocketException)
+        {
+            listener.Stop();
+            listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+        }
+        try { return ((IPEndPoint)listener.LocalEndpoint).Port; }
+        finally { listener.Stop(); }
     }
 
     private static string ExtractEngine()
