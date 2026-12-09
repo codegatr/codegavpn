@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     private bool readingTraffic;
     private bool starting;
     private bool activeWebProcessing;
+    private bool activePostQuantumDns;
     private bool closed;
 
     public MainWindow()
@@ -178,6 +179,7 @@ public partial class MainWindow : Window
                 if (closed)
                     return;
                 activeWebProcessing = options.WebProcessing;
+                activePostQuantumDns = options.PostQuantumDns;
                 if (!await connectivity.IsReachableAsync() && !closed && !await connectivity.IsReachableAsync())
                 {
                     await StopForInternetAsync("Sistem geneli bağlantı açılınca internet erişimi doğrulanamadı.");
@@ -211,6 +213,8 @@ public partial class MainWindow : Window
         StatusText.Text = starting ? "BEKLEYİN..." : tunnel.IsRunning
             ? (activeWebProcessing ? "WEB İŞLEME ETKİN" : "SİSTEM GENELİNDE ETKİN · DOĞRUDAN")
             : session.IsRunning ? "YEREL MOTOR ETKİN" : "HAZIR";
+        if (!starting && tunnel.IsRunning && activePostQuantumDns)
+            StatusText.Text += " · POST-KUANTUM DNS";
         NetworkButton.Content = tunnel.IsRunning ? "Sistem genelini durdur" : "Sistem genelinde başlat";
         NetworkButton.IsEnabled = !starting && !exiting;
         StatusDot.Fill = (Brush)FindResource(tunnel.IsRunning || session.IsRunning ? "Accent" : "Muted");

@@ -154,6 +154,10 @@
                     BorderBrush="#2E466D" BorderThickness="1">
                 <Expander x:Name="ConnectionSettings" Header="Bağlantı ayarları" Foreground="#ECF3FF">
                     <StackPanel Margin="4,12,4,1">
+                        <CheckBox x:Name="PostQuantumDns" Foreground="#ECF3FF" FontWeight="SemiBold"
+                                  Content="Post-kuantum DNS" Checked="PostQuantumDns_Changed" Unchecked="PostQuantumDns_Changed"/>
+                        <TextBlock Text="CODEGA’nın işlediği DNS sorguları Cloudflare’a TLS 1.3 ve X25519MLKEM768 ile gönderilir."
+                                   Foreground="{StaticResource Muted}" FontSize="12" Margin="0,4,0,12"/>
                         <CheckBox x:Name="WebProcessing" Foreground="#ECF3FF" FontWeight="SemiBold"
                                   Content="Web işleme ve şifreli DNS" Checked="WebProcessing_Changed" Unchecked="WebProcessing_Changed"/>
                         <TextBlock Text="Varsayılan bağlantı Windows DNS ayarlarını kullanır. Web işleme isteğe bağlıdır."
@@ -179,6 +183,10 @@
                                 <Button x:Name="RemoveDirectApp" Content="Seçileni kaldır" IsEnabled="False" Click="RemoveDirectApp_Click"/>
                             </WrapPanel>
                         </StackPanel>
+                        <Button x:Name="CheckDiscordButton" Content="Discord bağlantısını test et" HorizontalAlignment="Left"
+                                Margin="0,10,0,0" Click="CheckDiscord_Click"/>
+                        <TextBlock x:Name="DiscordDiagnosticStatus" Foreground="{StaticResource Muted}" FontSize="12"
+                                   Margin="0,6,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
                         <TextBlock x:Name="ConnectionSettingsStatus" Foreground="{StaticResource Muted}" FontSize="12"
                                    Margin="0,7,0,0" AutomationProperties.LiveSetting="Polite"
                                    Text="Ayarlar bir sonraki sistem bağlantısında uygulanır."/>

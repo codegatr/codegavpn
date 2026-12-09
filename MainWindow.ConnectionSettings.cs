@@ -15,7 +15,8 @@ public partial class MainWindow
         connectionOptions = ConnectionOptions.Load();
         DnsProfile.SelectedValue = connectionOptions.Dns;
         WebProcessing.IsChecked = connectionOptions.WebProcessing;
-        AdvancedRoutingOptions.IsEnabled = connectionOptions.WebProcessing;
+        PostQuantumDns.IsChecked = connectionOptions.PostQuantumDns;
+        RefreshRoutingOptions();
         DirectApps.ItemsSource = connectionOptions.DirectApps;
         loadingConnectionSettings = false;
     }
@@ -41,13 +42,35 @@ public partial class MainWindow
         var requested = WebProcessing.IsChecked == true;
         if (SaveConnectionSettings(connectionOptions with { WebProcessing = requested }))
         {
-            AdvancedRoutingOptions.IsEnabled = requested;
+            RefreshRoutingOptions();
             return;
         }
 
         loadingConnectionSettings = true;
         WebProcessing.IsChecked = connectionOptions.WebProcessing;
         loadingConnectionSettings = false;
+    }
+
+    private void PostQuantumDns_Changed(object sender, RoutedEventArgs e)
+    {
+        if (loadingConnectionSettings)
+            return;
+
+        if (SaveConnectionSettings(connectionOptions with { PostQuantumDns = PostQuantumDns.IsChecked == true }))
+        {
+            RefreshRoutingOptions();
+            return;
+        }
+
+        loadingConnectionSettings = true;
+        PostQuantumDns.IsChecked = connectionOptions.PostQuantumDns;
+        loadingConnectionSettings = false;
+    }
+
+    private void RefreshRoutingOptions()
+    {
+        AdvancedRoutingOptions.IsEnabled = connectionOptions.WebProcessing;
+        DnsProfile.IsEnabled = !connectionOptions.PostQuantumDns;
     }
 
     private void AddDirectApp_Click(object sender, RoutedEventArgs e)

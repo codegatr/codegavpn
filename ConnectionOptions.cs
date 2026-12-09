@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace CodegaVpn;
 
-internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool WebProcessing = false)
+internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool WebProcessing = false, bool PostQuantumDns = false)
 {
     public const int MaxApps = 12;
     private const int MaxPathLength = 400;
@@ -75,7 +75,7 @@ internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool W
     private static ConnectionOptions Normalize(ConnectionOptions? value) => new(
         value?.Dns is "quad9" or "adguard" ? value.Dns : StandardDns,
         (value?.DirectApps ?? []).Where(IsExecutablePath)
-            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxApps).ToArray(), value?.WebProcessing == true);
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxApps).ToArray(), value?.WebProcessing == true, value?.PostQuantumDns == true);
 }
 
 internal static class TunnelConfiguration
@@ -85,21 +85,27 @@ internal static class TunnelConfiguration
         var proxy = definition["outbounds"]!.AsArray().Single(outbound => outbound!["tag"]!.GetValue<string>() == "local-access")!;
         proxy["server_port"] = proxyPort;
 
+        var route = definition["route"]!.AsObject();
+        var rules = route["rules"]!.AsArray();
         if (!options.WebProcessing)
         {
-            var tun = definition["inbounds"]!.AsArray().Single()!;
-            tun["dns_mode"] = "disabled";
-
-            var route = definition["route"]!.AsObject();
-            route.Remove("rules");
-            route.Remove("default_domain_resolver");
-            definition.Remove("dns");
             definition["outbounds"]!.AsArray().Remove(proxy);
-            return;
+            if (options.PostQuantumDns)
+                while (rules.Count > 1)
+                    rules.RemoveAt(rules.Count - 1);
+            else
+            {
+                definition["inbounds"]!.AsArray().Single()!["dns_mode"] = "disabled";
+                route.Remove("rules");
+                route.Remove("default_domain_resolver");
+                definition.Remove("dns");
+                return;
+            }
         }
 
-        var (server, host) = options.Dns switch
+        var (server, host) = (options.PostQuantumDns ? "cloudflare-pq" : options.Dns) switch
         {
+            "cloudflare-pq" => ("1.1.1.1", "one.one.one.one"),
             "quad9" => ("9.9.9.9", "dns.quad9.net"),
             "adguard" => ("94.140.14.14", "dns.adguard-dns.com"),
             _ => (null, null)
@@ -108,13 +114,18 @@ internal static class TunnelConfiguration
         {
             var resolver = definition["dns"]!["servers"]!.AsArray().Single(item => item!["tag"]!.GetValue<string>() == "public-dns")!;
             resolver["server"] = server;
-            resolver["tls"] = new JsonObject { ["server_name"] = host };
+            var tls = new JsonObject { ["server_name"] = host };
+            if (options.PostQuantumDns)
+            {
+                tls["min_version"] = "1.3";
+                tls["curve_preferences"] = new JsonArray(JsonValue.Create("X25519MLKEM768"));
+            }
+            resolver["tls"] = tls;
             resolver["headers"] = new JsonObject { ["Host"] = host };
         }
 
-        if (options.DirectApps.Length > 0)
+        if (options.WebProcessing && options.DirectApps.Length > 0)
         {
-            var rules = definition["route"]!["rules"]!.AsArray();
             rules.Insert(2, new JsonObject
             {
                 ["process_path_regex"] = JsonSerializer.SerializeToNode(options.DirectApps.Select(path => $@"(?i)^{Regex.Escape(path)}\z")),
