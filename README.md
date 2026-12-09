@@ -18,7 +18,7 @@ Windows üzerinde .NET 8 SDK ile derleyin.
 
     dotnet publish .\CodegaVpn.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o .\dist
 
-Uygulama açılırken ve açık kaldığı sürece 30 dakikada bir GitHub’daki kararlı sürümü kontrol eder. Yeni Windows x64 paketi yayımlandığında güncelleme bildirimi gösterir.
+Uygulama açılırken ve açık kaldığı sürece 30 dakikada bir GitHub’daki kararlı sürümü kontrol eder. Yeni Windows x64 paketi bulunduğunda uygulama ön planda bir açılır pencere gösterir. Arka planda veya simge durumundaysa Windows bildirimini gösterir ve pencereye döndüğünüzde duyuruyu açar. Sürüm durumunu istediğiniz zaman **Güncellemeleri denetle** düğmesinden kontrol edebilirsiniz.
 
 ## Ağ motoru
 

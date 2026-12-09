@@ -22,6 +22,8 @@ public partial class MainWindow : Window
     private AvailableUpdate? availableUpdate;
     private Forms.NotifyIcon? updateIcon;
     private System.Drawing.Icon? appIcon;
+    private bool updateChecking;
+    private bool updatePopupPending;
     private bool starting;
     private bool closed;
 
@@ -34,6 +36,9 @@ public partial class MainWindow : Window
             updateTimer.Start();
             _ = CheckForUpdateAsync();
         };
+        Activated += (_, _) => ShowPendingUpdatePopup();
+        StateChanged += (_, _) => RefreshUpdatePopup();
+        Deactivated += (_, _) => RefreshUpdatePopup();
         statusTimer.Tick += (_, _) => RenderStatus();
         updateTimer.Tick += async (_, _) => await CheckForUpdateAsync();
         Closed += (_, _) =>
@@ -85,13 +90,25 @@ public partial class MainWindow : Window
 
     private void ShowError(string message)
     {
+        ErrorText.Foreground = new SolidColorBrush(Color.FromRgb(255, 181, 174));
         ErrorText.Text = message;
         ErrorText.Visibility = Visibility.Visible;
     }
 
-    private async Task CheckForUpdateAsync()
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e) =>
+        await CheckForUpdateAsync(manual: true);
+
+    private async Task CheckForUpdateAsync(bool manual = false)
     {
+        if (updateChecking || closed)
+            return;
+
         var cancellationToken = updateLifetime.Token;
+        updateChecking = true;
+        CheckUpdatesButton.IsEnabled = false;
+        if (manual)
+            ErrorText.Visibility = Visibility.Collapsed;
+
         AvailableUpdate? update;
         try
         {
@@ -100,20 +117,67 @@ public partial class MainWindow : Window
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException
                                       or JsonException or KeyNotFoundException or InvalidOperationException)
         {
+            if (manual && !closed)
+                ShowError("Güncelleme denetimi tamamlanamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.");
+            return;
+        }
+        finally
+        {
+            updateChecking = false;
+            if (!closed)
+                CheckUpdatesButton.IsEnabled = true;
+        }
+
+        if (closed || cancellationToken.IsCancellationRequested)
+            return;
+        if (update is null)
+        {
+            if (manual)
+            {
+                ErrorText.Text = "CODEGA VPN güncel.";
+                ErrorText.Foreground = (Brush)FindResource("Muted");
+                ErrorText.Visibility = Visibility.Visible;
+            }
             return;
         }
 
-        if (cancellationToken.IsCancellationRequested || update is null ||
-            (availableUpdate is not null && update.Version <= availableUpdate.Version))
+        var isNew = availableUpdate is null || update.Version > availableUpdate.Version;
+        if (!isNew && !manual)
             return;
 
         availableUpdate = update;
         var message = $"CODEGA VPN {update.Version} yayımlandı.";
         UpdateText.Text = message;
+        UpdatePopupText.Text = message;
         UpdateNotice.Visibility = Visibility.Visible;
-        if (!IsActive || WindowState == WindowState.Minimized)
+        updatePopupPending = true;
+        ShowPendingUpdatePopup();
+        if (isNew && updatePopupPending)
             ShowUpdateBalloon(message);
     }
+
+    private void ShowPendingUpdatePopup()
+    {
+        if (closed || !updatePopupPending || !IsActive || WindowState == WindowState.Minimized)
+            return;
+
+        updatePopupPending = false;
+        UpdatePopup.IsOpen = true;
+        UpdateLaterButton.Focus();
+    }
+
+    private void RefreshUpdatePopup()
+    {
+        if ((!IsActive || WindowState == WindowState.Minimized) && UpdatePopup.IsOpen)
+        {
+            UpdatePopup.IsOpen = false;
+            updatePopupPending = true;
+        }
+        else
+            ShowPendingUpdatePopup();
+    }
+
+    private void CloseUpdatePopup_Click(object sender, RoutedEventArgs e) => UpdatePopup.IsOpen = false;
 
     private void ShowUpdateBalloon(string message)
     {
@@ -136,6 +200,8 @@ public partial class MainWindow : Window
 
     private void DismissUpdate_Click(object sender, RoutedEventArgs e)
     {
+        updatePopupPending = false;
+        UpdatePopup.IsOpen = false;
         UpdateNotice.Visibility = Visibility.Collapsed;
         if (updateIcon is not null)
             updateIcon.Visible = false;
@@ -147,6 +213,8 @@ public partial class MainWindow : Window
             return;
         try
         {
+            updatePopupPending = false;
+            UpdatePopup.IsOpen = false;
             Process.Start(new ProcessStartInfo(availableUpdate.ReleasePage.AbsoluteUri) { UseShellExecute = true })?.Dispose();
         }
         catch (Exception error)

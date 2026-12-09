@@ -54,10 +54,11 @@
     </Window.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="30,25">
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
+            <DockPanel Margin="0,0,0,20">
+                <Button x:Name="CheckUpdatesButton" Content="Güncellemeleri denetle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="CheckUpdates_Click"/>
                 <Image Source="Assets/CodegaVpnMark.png" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality"/>
                 <TextBlock Text="CODEGA VPN" VerticalAlignment="Center" FontSize="22" FontWeight="Bold" Margin="9,0,0,0"/>
-            </StackPanel>
+            </DockPanel>
             <Border x:Name="UpdateNotice" Visibility="Collapsed" Margin="0,0,0,14" CornerRadius="11"
                     BorderThickness="1" BorderBrush="#4D948D" Background="#193B40" Padding="13,10">
                 <DockPanel>
@@ -71,7 +72,23 @@
                     </StackPanel>
                 </DockPanel>
             </Border>
-            <Border CornerRadius="16" BorderThickness="1" BorderBrush="#395783" Padding="24">
+            <Popup x:Name="UpdatePopup" Placement="Center" PlacementTarget="{Binding ElementName=AccessCard}"
+                   AllowsTransparency="True" PopupAnimation="Fade" StaysOpen="True">
+                <Border x:Name="UpdateDialog" Background="#15233A" BorderBrush="#6791CB" BorderThickness="1"
+                        CornerRadius="14" Width="350" Padding="21" KeyboardNavigation.TabNavigation="Cycle"
+                        AutomationProperties.Name="CODEGA VPN güncellemesi">
+                    <StackPanel>
+                        <TextBlock Foreground="{StaticResource Accent}" FontSize="21" FontWeight="SemiBold" Text="Yeni sürüm hazır"/>
+                        <TextBlock x:Name="UpdatePopupText" Margin="0,7,0,17" Foreground="#ECF3FF"
+                                   AutomationProperties.LiveSetting="Assertive"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="UpdateLaterButton" Content="Daha sonra" Click="CloseUpdatePopup_Click" Margin="0,0,8,0"/>
+                            <Button Content="Sürümü aç" Style="{StaticResource Primary}" Click="OpenUpdate_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Popup>
+            <Border x:Name="AccessCard" CornerRadius="16" BorderThickness="1" BorderBrush="#395783" Padding="24">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                         <GradientStop Color="#121D35" Offset="0"/>
