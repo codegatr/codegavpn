@@ -6,3 +6,5 @@
 /Engine/sing-box.exe
 /FeedbackServer/bin/
 /FeedbackServer/obj/
+/FeedbackDirectAdmin/codega-feedback-private/config.php
+/FeedbackDirectAdmin/codega-feedback-private/rate-limit.json

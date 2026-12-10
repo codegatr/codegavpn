@@ -9,14 +9,15 @@ public partial class FeedbackDialog : Window
 {
     private readonly CancellationTokenSource lifetime = new();
     private bool closed;
+    private Uri? feedbackEndpoint;
 
     public FeedbackDialog()
     {
         InitializeComponent();
         Loaded += async (_, _) =>
         {
-            var available = await FeedbackClient.IsAvailableAsync(lifetime.Token);
-            if (!closed && available)
+            feedbackEndpoint = await FeedbackClient.FindEndpointAsync(lifetime.Token);
+            if (!closed && feedbackEndpoint is not null)
                 SendFeedbackButton.Visibility = Visibility.Visible;
         };
     }
@@ -73,7 +74,7 @@ public partial class FeedbackDialog : Window
 
     private async void Send_Click(object sender, RoutedEventArgs e)
     {
-        if (!SendFeedbackButton.IsEnabled || Category.SelectedValue is not string category)
+        if (!SendFeedbackButton.IsEnabled || feedbackEndpoint is not { } endpoint || Category.SelectedValue is not string category)
             return;
 
         var message = Message.Text.Trim();
@@ -87,7 +88,7 @@ public partial class FeedbackDialog : Window
         SendFeedbackButton.IsEnabled = Category.IsEnabled = false;
         Message.IsReadOnly = true;
         FeedbackStatus.Text = "Gönderiliyor…";
-        var result = await FeedbackClient.SendAsync(category, message, lifetime.Token);
+        var result = await FeedbackClient.SendAsync(endpoint, category, message, lifetime.Token);
         if (closed)
             return;
 
