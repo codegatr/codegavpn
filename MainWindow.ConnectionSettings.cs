@@ -9,6 +9,7 @@ public partial class MainWindow
 {
     private ConnectionOptions connectionOptions = ConnectionOptions.Default;
     private bool loadingConnectionSettings = true;
+    private ConnectionOptions? activeConnectionOptions;
 
     private void InitializeConnectionSettings()
     {
@@ -111,7 +112,41 @@ public partial class MainWindow
         if (picker.ShowDialog(this) != true)
             return;
 
-        var path = picker.FileName;
+        AddRoutingApp(picker.FileName);
+    }
+
+    private async void AddRunningApp_Click(object sender, RoutedEventArgs e)
+    {
+        AddRunningAppButton.IsEnabled = false;
+        try
+        {
+            var apps = await Task.Run(RunningApp.Read);
+            if (closed || exiting)
+                return;
+            if (apps.Length == 0)
+            {
+                ConnectionSettingsStatus.Text = "Listelenebilen açık uygulama yok. Bir .exe dosyası seçebilirsiniz.";
+                return;
+            }
+
+            var picker = new RunningAppsDialog(apps) { Owner = this };
+            if (picker.ShowDialog() == true && !closed && !exiting && picker.SelectedPath is { } path)
+                AddRoutingApp(path);
+        }
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            if (!closed)
+                ConnectionSettingsStatus.Text = "Çalışan uygulamalar okunamadı. Bir .exe dosyası seçebilirsiniz.";
+        }
+        finally
+        {
+            if (!closed)
+                AddRunningAppButton.IsEnabled = true;
+        }
+    }
+
+    private void AddRoutingApp(string path)
+    {
         if (!ConnectionOptions.IsExecutablePath(path))
         {
             ConnectionSettingsStatus.Text = "Yerel diskteki bir .exe dosyasını seçin.";
@@ -158,8 +193,24 @@ public partial class MainWindow
         if (!ReferenceEquals(DirectApps.ItemsSource, updated.RoutingApps))
             DirectApps.ItemsSource = updated.RoutingApps;
         ConnectionSettingsStatus.Text = tunnel.IsRunning
-            ? "Ayarlar kaydedildi. Sistem genelinde bağlantıyı yeniden başlattığınızda uygulanır."
+            ? "Ayarlar kaydedildi."
             : "Ayarlar kaydedildi. Sistem genelinde bağlantı başladığında uygulanır.";
+        RefreshApplyButton();
         return true;
+    }
+
+    private bool ConnectionSettingsPending =>
+        tunnel.IsRunning && activeConnectionOptions is { } active && !active.HasSameRouting(connectionOptions);
+
+    private void RefreshApplyButton()
+    {
+        ApplyConnectionSettingsButton.Visibility = ConnectionSettingsPending ? Visibility.Visible : Visibility.Collapsed;
+        ApplyConnectionSettingsButton.IsEnabled = !starting && !exiting && !applyingUpdate;
+    }
+
+    private async void ApplyConnectionSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (ConnectionSettingsPending)
+            await ChangeSystemConnectionAsync(reconnect: true);
     }
 }

@@ -18,6 +18,14 @@ internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool W
     internal bool UseWebEngine => WebProcessing && (!SelectedAppsOnly || WebApps.Length > 0);
     internal bool UseEncryptedDns => PostQuantumDns || (EncryptedDns ?? WebProcessing);
 
+    internal bool HasSameRouting(ConnectionOptions other) =>
+        UseWebEngine == other.UseWebEngine &&
+        (!UseWebEngine || (SelectedAppsOnly == other.SelectedAppsOnly &&
+            new HashSet<string>(RoutingApps, StringComparer.OrdinalIgnoreCase).SetEquals(other.RoutingApps))) &&
+        UseEncryptedDns == other.UseEncryptedDns &&
+        (!UseEncryptedDns || (PostQuantumDns == other.PostQuantumDns &&
+            (PostQuantumDns || Dns == other.Dns)));
+
     private static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Codega", "VPN", "connection.json");
 

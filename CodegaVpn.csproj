@@ -11,7 +11,7 @@
     <Product>CODEGA VPN</Product>
     <Company>CODEGA</Company>
     <Description>Windows için yerel web erişimi</Description>
-    <Version>1.5.0</Version>
+    <Version>1.5.1</Version>
     <ApplicationIcon>Assets\CodegaVpnMark.ico</ApplicationIcon>
   </PropertyGroup>
 

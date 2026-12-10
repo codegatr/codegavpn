@@ -143,9 +143,12 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void Network_Click(object sender, RoutedEventArgs e)
+    private async void Network_Click(object sender, RoutedEventArgs e) =>
+        await ChangeSystemConnectionAsync(reconnect: false);
+
+    private async Task ChangeSystemConnectionAsync(bool reconnect)
     {
-        if (starting || exiting || applyingUpdate)
+        if (starting || exiting || applyingUpdate || (reconnect && !tunnel.IsRunning))
             return;
         starting = true;
         ErrorText.Visibility = Visibility.Collapsed;
@@ -156,59 +159,15 @@ public partial class MainWindow : Window
             {
                 await RefreshTrafficAsync();
                 await tunnel.StopAsync();
-                if (!closed)
-                    RenderTraffic();
-            }
-            else
-            {
-                if (await CloudflareConnection.IsConnectedAsync())
-                {
-                    if (!closed)
-                        ShowError("Cloudflare One (WARP) etkin. İki bağlantının çakışmaması için CODEGA sistem geneli modu başlatılmadı.");
-                    return;
-                }
                 if (closed)
                     return;
 
-                var baseline = await Task.Run(WindowsTunnelTraffic.Read);
-                if (closed)
-                    return;
-                var options = connectionOptions;
-                if (options.UseWebEngine)
-                    await session.StartAsync();
-                if (closed)
-                    return;
-
-                if (!await connectivity.IsReachableAsync())
-                {
-                    if (!closed)
-                        ShowError("İnternet doğrulanamadı. Windows bağlantısını korumak için sistem geneli mod açılmadı.");
-                    return;
-                }
-                if (closed)
-                    return;
-
-                await tunnel.StartAsync(session.ProxyPort, options);
-                if (closed)
-                    return;
-                activeWebProcessing = options.UseWebEngine;
-                activeSelectedAppsOnly = options.SelectedAppsOnly;
-                activePostQuantumDns = options.PostQuantumDns;
-                activeEncryptedDns = options.UseEncryptedDns;
-                if (!await WaitForInternetAfterStartAsync(updateLifetime.Token) && !closed)
-                {
-                    await StopForInternetAsync("Sistem geneli bağlantı açılınca internet erişimi doğrulanamadı.");
-                    return;
-                }
-                if (closed)
-                    return;
-
-                ResetInternetMonitor();
-                tunnelTraffic = new TrafficSession(baseline);
-                showTunnelTraffic = true;
                 RenderTraffic();
-                await RefreshTrafficAsync();
+                if (!reconnect)
+                    return;
             }
+
+            await StartSystemConnectionAsync(connectionOptions, reconnect);
         }
         catch (Exception error)
         {
@@ -221,6 +180,59 @@ public partial class MainWindow : Window
             if (!closed)
                 RenderStatus();
         }
+    }
+
+    private async Task StartSystemConnectionAsync(ConnectionOptions options, bool reconnect)
+    {
+        if (await CloudflareConnection.IsConnectedAsync())
+        {
+            if (!closed)
+                ShowError("Cloudflare One (WARP) etkin. İki bağlantının çakışmaması için CODEGA sistem geneli modu başlatılmadı.");
+            return;
+        }
+        if (closed)
+            return;
+
+        var baseline = await Task.Run(WindowsTunnelTraffic.Read);
+        if (closed)
+            return;
+        if (options.UseWebEngine)
+            await session.StartAsync();
+        if (closed)
+            return;
+
+        if (!await connectivity.IsReachableAsync())
+        {
+            if (!closed)
+                ShowError("İnternet doğrulanamadı. Windows bağlantısını korumak için sistem geneli mod açılmadı.");
+            return;
+        }
+        if (closed)
+            return;
+
+        await tunnel.StartAsync(session.ProxyPort, options);
+        if (closed)
+            return;
+        activeWebProcessing = options.UseWebEngine;
+        activeSelectedAppsOnly = options.SelectedAppsOnly;
+        activePostQuantumDns = options.PostQuantumDns;
+        activeEncryptedDns = options.UseEncryptedDns;
+        if (!await WaitForInternetAfterStartAsync(updateLifetime.Token) && !closed)
+        {
+            await StopForInternetAsync("Sistem geneli bağlantı açılınca internet erişimi doğrulanamadı.");
+            return;
+        }
+        if (closed)
+            return;
+
+        activeConnectionOptions = options;
+        if (reconnect)
+            ConnectionSettingsStatus.Text = "Ayarlar bu bağlantıya uygulandı.";
+        ResetInternetMonitor();
+        tunnelTraffic = new TrafficSession(baseline);
+        showTunnelTraffic = true;
+        RenderTraffic();
+        await RefreshTrafficAsync();
     }
 
     private string ActiveRoutingStatus() =>
@@ -240,6 +252,7 @@ public partial class MainWindow : Window
         StatusDot.Fill = (Brush)FindResource(tunnel.IsRunning || session.IsRunning ? "Accent" : "Muted");
         OpenBrowserButton.IsEnabled = OpenDiscordButton.IsEnabled = !starting && !exiting;
         ConnectionSettings.IsEnabled = !starting && !exiting;
+        RefreshApplyButton();
         if (trayIcon is not null)
         {
             trayIcon.Text = tunnel.IsRunning ? "CODEGA VPN - Sistem geneli etkin"

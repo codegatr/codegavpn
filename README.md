@@ -26,7 +26,7 @@ CODEGA, sistem genelinde bağlantıyı açmadan önce ve bağlantı açıkken Mi
 - **Şifreli DNS ve otomatik yedek** web işlemeden bağımsız açılır. Birincil HTTPS çözümleyicisi ulaşılamazsa aynı sağlayıcının ikinci adresi kullanılır. Cloudflare, Quad9 ve AdGuard profilleri korunur. Filtrelerin geçerli yanıtları aynen iletilir.
 - **Uygulama yönlendirmesi** iki liste sunar. Tüm uygulamalar modunda listedeki .exe dosyaları doğrudan bağlanır. Yalnızca listedeki uygulamalar modunda TCP 80 ve 443 için CODEGA işlemesi seçili .exe dosyalarına uygulanır. Liste boşsa web motoru açılmaz. DNS ayarı ayrı çalışır.
 - **Web işleme ve şifreli DNS** isteğe bağlıdır. Bu seçeneği açtığınızda uygulama istisnaları ve DNS profili kullanılabilir. Önceki sürümlerin DNS ve uygulama listeleri korunur.
-- Ayarlar Windows kullanıcısı bazında saklanır ve bir sonraki sistem bağlantısında uygulanır.
+- Yönlendirme listesine dosya seçerek veya **Çalışan uygulamadan seç** ile program ekleyebilirsiniz. Ayarlar Windows kullanıcısı bazında saklanır. Aktif bağlantıda yeni ayarları kullanmak için **Yeniden bağlan ve uygula** seçeneğini seçin.
 
 [Yaygın VPN ürünleri ve 1.5.0 tasarım kararları](docs/vpn-kuresel-karsilastirma.md)
 
@@ -50,7 +50,7 @@ Güncelleme denetimi sırasında üstte bir ilerleme animasyonu görünür. Yeni
 
 Her iki dağıtım paketini tek derlemeden üretmek için Windows üzerinde PowerShell 7, .NET 8 SDK ve NSIS kullanın.
 
-    .\Installer\Build-WindowsPackages.ps1 -Release 1.5.0 -MakeNsis makensis.exe
+    .\Installer\Build-WindowsPackages.ps1 -Release 1.5.1 -MakeNsis makensis.exe
 
 Ana ekranda kurulu sürüm numarası görünür. Uygulama açılışta ve açıkken her 30 dakikada bir yayımlanan güncellemeleri denetler. Kararlı paketler kararlı sürümleri, önizleme paketleri ise daha yeni önizlemeleri ve kararlı sürümleri denetler. Uygulama öndeyken açılır pencere, arka planda veya simge durumundayken Windows bildirimi gösterir. Sürüm durumunu **Güncellemeleri denetle** düğmesiyle istediğiniz zaman kontrol edebilirsiniz. Uygun güncelleme paketi uygulama içinde indirilir ve GitHub sürüm kaydındaki SHA-256 ile doğrulanır. **Güncelle ve yeniden başlat** seçeneği kurulu veya taşınabilir kopyayı bulunduğu klasörde günceller. Onaydan sonra uygulama ve açık bağlantıları kapanır, kurulum tamamlanınca uygulama yeniden açılır.
 
@@ -62,7 +62,7 @@ Kararlı sürümler önce CODEGA alan adındaki imzalı bildirimi denetler. Geç
 
 Ayna kurulumu için stable.json ve imzaladığınız CODEGA-VPN kurulum dosyasını https://vpn.codega.com.tr/updates/ altında yayımlayın. Kurulum dosyasını önce yükleyin ve stable.json dosyasını son adımda değiştirin.
 
-    .\Installer\Sign-UpdateManifest.ps1 -Release 1.5.0 -Installer .\dist\CODEGA-VPN-1.4.9-Setup-win-x64.exe -Output .\dist\CODEGA-VPN-1.4.9-Signed-Update.json
+    .\Installer\Sign-UpdateManifest.ps1 -Release 1.5.1 -Installer .\dist\CODEGA-VPN-1.4.9-Setup-win-x64.exe -Output .\dist\CODEGA-VPN-1.4.9-Signed-Update.json
 
 İmza aracı Windows kullanıcısının DPAPI ile korunmuş anahtarını kullanır. Özel anahtar kaynak depoya ve web alanına kopyalanmaz. İmza anahtarına erişimin Windows kullanıcı profiliyle birlikte yedeklenmesi gerekir.
 
