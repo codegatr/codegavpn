@@ -172,10 +172,15 @@
                         <TextBlock Text="Web işleme HTTP ve HTTPS bağlantılarında yerel CODEGA motorunu kullanır."
                                    Foreground="{StaticResource Muted}" FontSize="12" Margin="0,4,0,12"/>
                         <StackPanel x:Name="AdvancedRoutingOptions">
-                            <TextBlock Text="Doğrudan bağlanan uygulamalar" FontWeight="SemiBold" Margin="0,13,0,5"/>
-                            <TextBlock Text="Bu uygulamalar yerel TCP işlemesini atlar."
-                                       Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,8"/>
-                            <ListBox x:Name="DirectApps" AutomationProperties.Name="Doğrudan bağlanan uygulamalar"
+                            <TextBlock Text="Uygulama yönlendirmesi" FontWeight="SemiBold" Margin="0,13,0,5"/>
+                            <ComboBox x:Name="AppRoutingMode" AutomationProperties.Name="Uygulama yönlendirmesi"
+                                      SelectedValuePath="Tag" HorizontalAlignment="Left" Padding="7"
+                                      SelectionChanged="AppRoutingMode_SelectionChanged">
+                                <ComboBoxItem Tag="exceptions" Content="Tüm uygulamalar, listedekiler hariç"/>
+                                <ComboBoxItem Tag="selected" Content="Yalnızca listedeki uygulamalar"/>
+                            </ComboBox>
+                            <TextBlock x:Name="RoutingHint" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,5,0,8"/>
+                            <ListBox x:Name="DirectApps" AutomationProperties.Name="Yönlendirme listesi"
                                      MinHeight="43" MaxHeight="110" Background="#0F1928" Foreground="#ECF3FF"
                                      BorderBrush="#445871" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                      SelectionChanged="DirectApps_SelectionChanged"/>

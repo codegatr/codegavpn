@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     private bool readingTraffic;
     private bool starting;
     private bool activeWebProcessing;
+    private bool activeSelectedAppsOnly;
     private bool activePostQuantumDns;
     private bool activeEncryptedDns;
     private bool closed;
@@ -173,7 +174,7 @@ public partial class MainWindow : Window
                 if (closed)
                     return;
                 var options = connectionOptions;
-                if (options.WebProcessing)
+                if (options.UseWebEngine)
                     await session.StartAsync();
                 if (closed)
                     return;
@@ -190,7 +191,8 @@ public partial class MainWindow : Window
                 await tunnel.StartAsync(session.ProxyPort, options);
                 if (closed)
                     return;
-                activeWebProcessing = options.WebProcessing;
+                activeWebProcessing = options.UseWebEngine;
+                activeSelectedAppsOnly = options.SelectedAppsOnly;
                 activePostQuantumDns = options.PostQuantumDns;
                 activeEncryptedDns = options.UseEncryptedDns;
                 if (!await WaitForInternetAfterStartAsync(updateLifetime.Token) && !closed)
@@ -221,10 +223,15 @@ public partial class MainWindow : Window
         }
     }
 
+    private string ActiveRoutingStatus() =>
+        activeWebProcessing
+            ? (activeSelectedAppsOnly ? "WEB İŞLEME · SEÇİLİ UYGULAMALAR" : "WEB İŞLEME ETKİN")
+            : "SİSTEM GENELİNDE ETKİN · DOĞRUDAN";
+
     private void RenderStatus()
     {
         StatusText.Text = starting ? "BEKLEYİN..." : tunnel.IsRunning
-            ? (activeWebProcessing ? "WEB İŞLEME ETKİN" : "SİSTEM GENELİNDE ETKİN · DOĞRUDAN")
+            ? ActiveRoutingStatus()
             : session.IsRunning ? "YEREL MOTOR ETKİN" : "HAZIR";
         if (!starting && tunnel.IsRunning && activeEncryptedDns)
             StatusText.Text += activePostQuantumDns ? " · POST-KUANTUM DNS" : " · ŞİFRELİ DNS";

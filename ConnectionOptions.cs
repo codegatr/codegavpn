@@ -6,13 +6,16 @@ using System.Text.RegularExpressions;
 
 namespace CodegaVpn;
 
-internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool WebProcessing = false, bool PostQuantumDns = false, bool? EncryptedDns = null)
+internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool WebProcessing = false, bool PostQuantumDns = false, bool? EncryptedDns = null, bool SelectedAppsOnly = false, string[]? SelectedWebApps = null)
 {
     public const int MaxApps = 12;
     private const int MaxPathLength = 400;
-    private const int MaxSettingsBytes = 32768;
+    private const int MaxSettingsBytes = 65536;
     public const string StandardDns = "cloudflare";
     public static ConnectionOptions Default => new(StandardDns, []);
+    internal string[] WebApps => SelectedWebApps ?? [];
+    internal string[] RoutingApps => SelectedAppsOnly ? WebApps : DirectApps;
+    internal bool UseWebEngine => WebProcessing && (!SelectedAppsOnly || WebApps.Length > 0);
     internal bool UseEncryptedDns => PostQuantumDns || (EncryptedDns ?? WebProcessing);
 
     private static string SettingsPath => Path.Combine(
@@ -75,8 +78,11 @@ internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool W
 
     private static ConnectionOptions Normalize(ConnectionOptions? value) => new(
         value?.Dns is "quad9" or "adguard" ? value.Dns : StandardDns,
-        (value?.DirectApps ?? []).Where(IsExecutablePath)
-            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxApps).ToArray(), value?.WebProcessing == true, value?.PostQuantumDns == true, value?.EncryptedDns);
+        NormalizePaths(value?.DirectApps), value?.WebProcessing == true, value?.PostQuantumDns == true,
+        value?.EncryptedDns, value?.SelectedAppsOnly == true, NormalizePaths(value?.SelectedWebApps));
+
+    private static string[] NormalizePaths(string[]? paths) => (paths ?? []).Where(IsExecutablePath)
+        .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxApps).ToArray();
 }
 
 internal static class TunnelConfiguration
@@ -88,17 +94,21 @@ internal static class TunnelConfiguration
 
         var route = definition["route"]!.AsObject();
         var rules = route["rules"]!.AsArray();
-        if (!options.WebProcessing)
+        if (!options.UseWebEngine)
         {
             definition["outbounds"]!.AsArray().Remove(proxy);
             rules.RemoveAt(rules.Count - 1);
             rules.RemoveAt(rules.Count - 1);
         }
+        else if (options.SelectedAppsOnly)
+        {
+            rules[^1]!["process_path_regex"] = AppPathPatterns(options.WebApps);
+        }
         else if (options.DirectApps.Length > 0)
         {
             rules.Insert(2, new JsonObject
             {
-                ["process_path_regex"] = JsonSerializer.SerializeToNode(options.DirectApps.Select(path => $@"(?i)^{Regex.Escape(path)}\z")),
+                ["process_path_regex"] = AppPathPatterns(options.DirectApps),
                 ["outbound"] = "network"
             });
         }
@@ -115,6 +125,9 @@ internal static class TunnelConfiguration
                 route.Remove("rules");
         }
     }
+
+    private static JsonNode? AppPathPatterns(string[] paths) =>
+        JsonSerializer.SerializeToNode(paths.Select(path => $@"(?i)^{Regex.Escape(path)}\z"));
 
     private static void ConfigureDns(JsonObject dns, ConnectionOptions options)
     {

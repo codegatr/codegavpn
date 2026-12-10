@@ -17,7 +17,7 @@ public partial class MainWindow
         WebProcessing.IsChecked = connectionOptions.WebProcessing;
         PostQuantumDns.IsChecked = connectionOptions.PostQuantumDns;
         RefreshRoutingOptions();
-        DirectApps.ItemsSource = connectionOptions.DirectApps;
+        DirectApps.ItemsSource = connectionOptions.RoutingApps;
         loadingConnectionSettings = false;
     }
 
@@ -76,11 +76,24 @@ public partial class MainWindow
         loadingConnectionSettings = false;
     }
 
+    private void AppRoutingMode_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (loadingConnectionSettings || AppRoutingMode.SelectedValue is not string value)
+            return;
+
+        SaveConnectionSettings(connectionOptions with { SelectedAppsOnly = value == "selected" });
+        RefreshRoutingOptions();
+    }
+
     private void RefreshRoutingOptions()
     {
         AdvancedRoutingOptions.IsEnabled = connectionOptions.WebProcessing;
         var wasLoading = loadingConnectionSettings;
         loadingConnectionSettings = true;
+        AppRoutingMode.SelectedValue = connectionOptions.SelectedAppsOnly ? "selected" : "exceptions";
+        RoutingHint.Text = connectionOptions.SelectedAppsOnly
+            ? "Listedeki uygulamaların HTTP ve HTTPS bağlantıları yerel motordan geçer. Liste boşsa tüm uygulamalar doğrudan bağlanır."
+            : "Listedeki uygulamalar yerel web işlemesini atlar.";
         EncryptedDns.IsChecked = connectionOptions.UseEncryptedDns;
         EncryptedDns.IsEnabled = !connectionOptions.PostQuantumDns;
         DnsProfile.IsEnabled = connectionOptions.UseEncryptedDns && !connectionOptions.PostQuantumDns;
@@ -91,7 +104,7 @@ public partial class MainWindow
     {
         var picker = new OpenFileDialog
         {
-            Title = "Doğrudan bağlanacak uygulamayı seçin",
+            Title = "Yönlendirme listesine eklenecek uygulamayı seçin",
             Filter = "Windows uygulamaları (*.exe)|*.exe",
             CheckFileExists = true
         };
@@ -104,29 +117,30 @@ public partial class MainWindow
             ConnectionSettingsStatus.Text = "Yerel diskteki bir .exe dosyasını seçin.";
             return;
         }
-        if (connectionOptions.DirectApps.Contains(path, StringComparer.OrdinalIgnoreCase))
+        if (connectionOptions.RoutingApps.Contains(path, StringComparer.OrdinalIgnoreCase))
         {
             ConnectionSettingsStatus.Text = "Bu uygulama zaten listede.";
             return;
         }
-        if (connectionOptions.DirectApps.Length >= ConnectionOptions.MaxApps)
+        if (connectionOptions.RoutingApps.Length >= ConnectionOptions.MaxApps)
         {
             ConnectionSettingsStatus.Text = $"En fazla {ConnectionOptions.MaxApps} uygulama eklenebilir.";
             return;
         }
 
-        if (SaveConnectionSettings(connectionOptions with { DirectApps = [.. connectionOptions.DirectApps, path] }))
+        if (SaveConnectionSettings(WithRoutingApps([.. connectionOptions.RoutingApps, path])))
             DirectApps.SelectedItem = path;
     }
 
     private void RemoveDirectApp_Click(object sender, RoutedEventArgs e)
     {
         if (DirectApps.SelectedItem is string path)
-            SaveConnectionSettings(connectionOptions with
-            {
-                DirectApps = connectionOptions.DirectApps.Where(app => app != path).ToArray()
-            });
+            SaveConnectionSettings(WithRoutingApps(connectionOptions.RoutingApps.Where(app => app != path).ToArray()));
     }
+
+    private ConnectionOptions WithRoutingApps(string[] paths) => connectionOptions.SelectedAppsOnly
+        ? connectionOptions with { SelectedWebApps = paths }
+        : connectionOptions with { DirectApps = paths };
 
     private void DirectApps_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
         RemoveDirectApp.IsEnabled = DirectApps.SelectedItem is string;
@@ -141,8 +155,8 @@ public partial class MainWindow
         }
 
         connectionOptions = updated;
-        if (!ReferenceEquals(DirectApps.ItemsSource, updated.DirectApps))
-            DirectApps.ItemsSource = updated.DirectApps;
+        if (!ReferenceEquals(DirectApps.ItemsSource, updated.RoutingApps))
+            DirectApps.ItemsSource = updated.RoutingApps;
         ConnectionSettingsStatus.Text = tunnel.IsRunning
             ? "Ayarlar kaydedildi. Sistem genelinde bağlantıyı yeniden başlattığınızda uygulanır."
             : "Ayarlar kaydedildi. Sistem genelinde bağlantı başladığında uygulanır.";

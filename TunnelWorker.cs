@@ -34,7 +34,7 @@ internal static class TunnelWorker
 
             using var startupTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             var options = await ConnectionOptions.ReceiveAsync(channel, startupTimeout.Token);
-            if (options.WebProcessing != (proxyPort != 0))
+            if (options.UseWebEngine != (proxyPort != 0))
                 throw new InvalidOperationException("Sistem geneli bağlantı ayarları geçersiz.");
 
             if (!AllocConsole())
