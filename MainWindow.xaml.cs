@@ -417,7 +417,10 @@ public partial class MainWindow : Window
 
                 try
                 {
-                    var path = await UpdateInstaller.DownloadAsync(installer, progress, download.Token);
+                    var source = attempt > 1 && installer.Url.IdnHost == SignedUpdateManifest.Mirror.IdnHost
+                        ? installer with { Url = ReleaseUpdates.GitHubInstaller(update.Version) }
+                        : installer;
+                    var path = await UpdateInstaller.DownloadAsync(source, progress, download.Token);
                     if (closed || download.IsCancellationRequested)
                     {
                         UpdateInstaller.Remove(path);
@@ -427,7 +430,8 @@ public partial class MainWindow : Window
                     return (null, false);
                 }
                 catch (Exception error) when (attempt == 1 && !download.IsCancellationRequested &&
-                                              error is TimeoutException or HttpRequestException { StatusCode: null })
+                                              (error is TimeoutException or HttpRequestException { StatusCode: null } ||
+                                               installer.Url.IdnHost == SignedUpdateManifest.Mirror.IdnHost && error is HttpRequestException or System.IO.InvalidDataException))
                 {
                     continue;
                 }
@@ -492,7 +496,7 @@ public partial class MainWindow : Window
 
     private void SetUpdateCheckState(bool checking)
     {
-        CheckUpdatesButton.IsEnabled = !checking;
+        CheckUpdatesButton.IsEnabled = LocalUpdateButton.IsEnabled = !checking;
         CheckUpdatesButton.Content = checking ? "Denetleniyor…" : "Güncellemeleri denetle";
         UpdateCheckProgress.Visibility = checking ? Visibility.Visible : Visibility.Hidden;
         UpdateCheckProgress.IsIndeterminate = checking && SystemParameters.ClientAreaAnimation;

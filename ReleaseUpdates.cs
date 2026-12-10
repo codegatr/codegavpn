@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net.Http;
 using System.Text.Json;
 
@@ -14,6 +15,13 @@ internal sealed class ReleaseUpdates(HttpClient client, ReleaseVersion? installe
 
     public async Task<AvailableUpdate?> CheckAsync(CancellationToken cancellationToken)
     {
+        if (!current.IsPreview)
+        {
+            var mirror = await CheckMirrorAsync(cancellationToken);
+            if (mirror is not null)
+                return mirror;
+        }
+
         var feed = current.IsPreview ? new Uri(ReleasesApi + "?per_page=30") : StableFeed;
         using var request = new HttpRequestMessage(HttpMethod.Get, feed);
         request.Headers.CacheControl = new System.Net.Http.Headers.CacheControlHeaderValue { NoCache = true };
@@ -38,6 +46,22 @@ internal sealed class ReleaseUpdates(HttpClient client, ReleaseVersion? installe
         return latest;
     }
 
+    private async Task<AvailableUpdate?> CheckMirrorAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var manifest = await SignedUpdateManifest.FetchAsync(client, cancellationToken);
+            if (manifest.Version.CompareTo(current) > 0)
+                return new AvailableUpdate(manifest.Version, SignedUpdateManifest.Mirror, manifest.ToAsset());
+        }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested &&
+                                      error is HttpRequestException or OperationCanceledException or InvalidDataException or IOException)
+        {
+            // If the CODEGA mirror is unavailable, the public release feed can still provide updates.
+        }
+        return null;
+    }
+
     private AvailableUpdate? ReadUpdate(JsonElement release)
     {
         if (release.GetProperty("draft").GetBoolean())
@@ -58,10 +82,13 @@ internal sealed class ReleaseUpdates(HttpClient client, ReleaseVersion? installe
             return null;
 
         var page = new Uri($"https://github.com/codegatr/codegavpn/releases/tag/{tag}");
-        var download = new Uri($"https://github.com/codegatr/codegavpn/releases/download/{tag}/{installer}");
+        var download = GitHubInstaller(version);
         var setup = assets.FirstOrDefault(asset => asset.GetProperty("name").GetString() == installer);
         return new AvailableUpdate(version, page, ReadInstaller(setup, download));
     }
+
+    internal static Uri GitHubInstaller(ReleaseVersion version) => new(
+        $"https://github.com/codegatr/codegavpn/releases/download/v{version}/CODEGA-VPN-{version}-Setup-win-x64.exe");
 
     private static UpdateAsset? ReadInstaller(JsonElement asset, Uri expected)
     {

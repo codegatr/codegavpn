@@ -44,6 +44,32 @@ internal static class UpdateInstaller
         }
     }
 
+    public static async Task<string> StageLocalAsync(string source, UpdateAsset asset, CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(Cache);
+        var path = Path.Combine(Cache, $"{Guid.NewGuid():N}.exe");
+        try
+        {
+            await using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 131072, useAsync: true);
+            if (input.Length != asset.Length)
+                throw new InvalidDataException("Yerel paket boyutu imzalı bildirimle eşleşmiyor.");
+
+            await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 131072, useAsync: true);
+            await input.CopyToAsync(output, cancellationToken);
+            output.Position = 0;
+            if (output.Length != asset.Length ||
+                !CryptographicOperations.FixedTimeEquals(await SHA256.HashDataAsync(output, cancellationToken), asset.Sha256))
+                throw new InvalidDataException("Yerel paketin SHA-256 doğrulaması başarısız oldu.");
+
+            return path;
+        }
+        catch
+        {
+            Remove(path);
+            throw;
+        }
+    }
+
     internal static async Task TransferAsync(HttpClient client, UpdateAsset asset, Stream output, IProgress<int> progress, CancellationToken cancel, TimeSpan? inactivityLimit = null)
     {
         using var inactivity = CancellationTokenSource.CreateLinkedTokenSource(cancel);
@@ -98,7 +124,8 @@ internal static class UpdateInstaller
         for (var attempt = 0; attempt < 5; attempt++)
         {
             if (uri.Scheme != Uri.UriSchemeHttps || !uri.IsDefaultPort || uri.UserInfo.Length != 0 ||
-                uri.IdnHost is not ("github.com" or "release-assets.githubusercontent.com" or "objects.githubusercontent.com"))
+                uri.IdnHost is not ("github.com" or "release-assets.githubusercontent.com" or "objects.githubusercontent.com") &&
+                !(uri.IdnHost == SignedUpdateManifest.Mirror.IdnHost && uri.AbsolutePath.StartsWith("/updates/CODEGA-VPN-", StringComparison.Ordinal) && uri.AbsolutePath.EndsWith("-Setup-win-x64.exe", StringComparison.Ordinal)))
                 throw new InvalidDataException("Güncelleme indirme adresi doğrulanamadı.");
 
             using var request = new HttpRequestMessage(HttpMethod.Get, uri);

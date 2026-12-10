@@ -50,9 +50,21 @@ Güncelleme denetimi sırasında üstte bir ilerleme animasyonu görünür. Yeni
 
 Her iki dağıtım paketini tek derlemeden üretmek için Windows üzerinde PowerShell 7, .NET 8 SDK ve NSIS kullanın.
 
-    .\Installer\Build-WindowsPackages.ps1 -Release 1.4.8 -MakeNsis makensis.exe
+    .\Installer\Build-WindowsPackages.ps1 -Release 1.4.9 -MakeNsis makensis.exe
 
 Ana ekranda kurulu sürüm numarası görünür. Uygulama açılışta ve açıkken her 30 dakikada bir yayımlanan güncellemeleri denetler. Kararlı paketler kararlı sürümleri, önizleme paketleri ise daha yeni önizlemeleri ve kararlı sürümleri denetler. Uygulama öndeyken açılır pencere, arka planda veya simge durumundayken Windows bildirimi gösterir. Sürüm durumunu **Güncellemeleri denetle** düğmesiyle istediğiniz zaman kontrol edebilirsiniz. Uygun güncelleme paketi uygulama içinde indirilir ve GitHub sürüm kaydındaki SHA-256 ile doğrulanır. **Güncelle ve yeniden başlat** seçeneği kurulu veya taşınabilir kopyayı bulunduğu klasörde günceller. Onaydan sonra uygulama ve açık bağlantıları kapanır, kurulum tamamlanınca uygulama yeniden açılır.
+
+## CODEGA güncelleme kanalı
+
+Kararlı sürümler önce CODEGA alan adındaki imzalı bildirimi denetler. Geçerli bir güncelleme bulunamadığında GitHub kullanılır. CODEGA bildiriminin imzası uygulamaya gömülü açık anahtarla doğrulanır. Kurulum dosyasının boyutu ve SHA-256 özeti imzalı bildirimle eşleşmelidir.
+
+Çevrimdışı kullanım için imzalı JSON ve onunla eşleşen kurulum EXE’sini aynı klasöre koyun. **Bağlantı tanılaması → Yerel paketten güncelle** seçeneğini açıp JSON dosyasını seçin. Doğrulama başarılı olduğunda **Güncelle ve yeniden başlat** görünür.
+
+Ayna kurulumu için stable.json ve imzaladığınız CODEGA-VPN kurulum dosyasını https://vpn.codega.com.tr/updates/ altında yayımlayın. Kurulum dosyasını önce yükleyin ve stable.json dosyasını son adımda değiştirin.
+
+    .\Installer\Sign-UpdateManifest.ps1 -Release 1.4.9 -Installer .\dist\CODEGA-VPN-1.4.9-Setup-win-x64.exe -Output .\dist\CODEGA-VPN-1.4.9-Signed-Update.json
+
+İmza aracı Windows kullanıcısının DPAPI ile korunmuş anahtarını kullanır. Özel anahtar kaynak depoya ve web alanına kopyalanmaz. İmza anahtarına erişimin Windows kullanıcı profiliyle birlikte yedeklenmesi gerekir.
 
 ## Ağ bileşenleri
 
