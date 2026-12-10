@@ -158,21 +158,22 @@
                                   Content="Post-kuantum DNS" Checked="PostQuantumDns_Changed" Unchecked="PostQuantumDns_Changed"/>
                         <TextBlock Text="CODEGA’nın işlediği DNS sorguları Cloudflare’a TLS 1.3 ve X25519MLKEM768 ile gönderilir."
                                    Foreground="{StaticResource Muted}" FontSize="12" Margin="0,4,0,12"/>
+                                                <CheckBox x:Name="EncryptedDns" Foreground="#ECF3FF" FontWeight="SemiBold" Margin="0,0,0,5"
+                                  Content="Şifreli DNS ve otomatik yedek" Checked="EncryptedDns_Changed" Unchecked="EncryptedDns_Changed"/>
+                        <ComboBox x:Name="DnsProfile" AutomationProperties.Name="Şifreli DNS" SelectedValuePath="Tag"
+                                  MaxWidth="320" HorizontalAlignment="Left" MinWidth="225" Padding="7" Margin="0,0,0,12"
+                                  SelectionChanged="DnsProfile_SelectionChanged">
+                            <ComboBoxItem Tag="cloudflare" Content="Cloudflare · Standart"/>
+                            <ComboBoxItem Tag="quad9" Content="Quad9 · Zararlı alan adları filtresi"/>
+                            <ComboBoxItem Tag="adguard" Content="AdGuard DNS · Reklam ve takipçi filtresi"/>
+                        </ComboBox>
                         <CheckBox x:Name="WebProcessing" Foreground="#ECF3FF" FontWeight="SemiBold"
-                                  Content="Web işleme ve şifreli DNS" Checked="WebProcessing_Changed" Unchecked="WebProcessing_Changed"/>
-                        <TextBlock Text="Varsayılan bağlantı Windows DNS ayarlarını kullanır. Web işleme isteğe bağlıdır."
+                                  Content="Web işleme" Checked="WebProcessing_Changed" Unchecked="WebProcessing_Changed"/>
+                        <TextBlock Text="Web işleme HTTP ve HTTPS bağlantılarında yerel CODEGA motorunu kullanır."
                                    Foreground="{StaticResource Muted}" FontSize="12" Margin="0,4,0,12"/>
                         <StackPanel x:Name="AdvancedRoutingOptions">
-                            <TextBlock Text="Şifreli DNS" FontWeight="SemiBold" Margin="0,0,0,5"/>
-                            <ComboBox x:Name="DnsProfile" AutomationProperties.Name="Şifreli DNS" SelectedValuePath="Tag"
-                                      MaxWidth="320" HorizontalAlignment="Left" MinWidth="225" Padding="7"
-                                      SelectionChanged="DnsProfile_SelectionChanged">
-                                <ComboBoxItem Tag="cloudflare" Content="Cloudflare · Standart"/>
-                                <ComboBoxItem Tag="quad9" Content="Quad9 · Zararlı alan adları filtresi"/>
-                                <ComboBoxItem Tag="adguard" Content="AdGuard DNS · Reklam ve takipçi filtresi"/>
-                            </ComboBox>
                             <TextBlock Text="Doğrudan bağlanan uygulamalar" FontWeight="SemiBold" Margin="0,13,0,5"/>
-                            <TextBlock Text="Bu uygulamalar yerel TCP işlemesini atlar. Windows DNS sorgularında seçilen profil kullanılır."
+                            <TextBlock Text="Bu uygulamalar yerel TCP işlemesini atlar."
                                        Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,8"/>
                             <ListBox x:Name="DirectApps" AutomationProperties.Name="Doğrudan bağlanan uygulamalar"
                                      MinHeight="43" MaxHeight="110" Background="#0F1928" Foreground="#ECF3FF"

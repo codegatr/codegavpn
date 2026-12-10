@@ -40,7 +40,7 @@ public partial class MainWindow
             return;
 
         var requested = WebProcessing.IsChecked == true;
-        if (SaveConnectionSettings(connectionOptions with { WebProcessing = requested }))
+        if (SaveConnectionSettings(connectionOptions with { WebProcessing = requested, EncryptedDns = connectionOptions.EncryptedDns ?? connectionOptions.WebProcessing }))
         {
             RefreshRoutingOptions();
             return;
@@ -49,6 +49,15 @@ public partial class MainWindow
         loadingConnectionSettings = true;
         WebProcessing.IsChecked = connectionOptions.WebProcessing;
         loadingConnectionSettings = false;
+    }
+
+    private void EncryptedDns_Changed(object sender, RoutedEventArgs e)
+    {
+        if (loadingConnectionSettings)
+            return;
+
+        SaveConnectionSettings(connectionOptions with { EncryptedDns = EncryptedDns.IsChecked == true });
+        RefreshRoutingOptions();
     }
 
     private void PostQuantumDns_Changed(object sender, RoutedEventArgs e)
@@ -70,7 +79,12 @@ public partial class MainWindow
     private void RefreshRoutingOptions()
     {
         AdvancedRoutingOptions.IsEnabled = connectionOptions.WebProcessing;
-        DnsProfile.IsEnabled = !connectionOptions.PostQuantumDns;
+        var wasLoading = loadingConnectionSettings;
+        loadingConnectionSettings = true;
+        EncryptedDns.IsChecked = connectionOptions.UseEncryptedDns;
+        EncryptedDns.IsEnabled = !connectionOptions.PostQuantumDns;
+        DnsProfile.IsEnabled = connectionOptions.UseEncryptedDns && !connectionOptions.PostQuantumDns;
+        loadingConnectionSettings = wasLoading;
     }
 
     private void AddDirectApp_Click(object sender, RoutedEventArgs e)

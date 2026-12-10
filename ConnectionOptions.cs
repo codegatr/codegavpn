@@ -6,13 +6,14 @@ using System.Text.RegularExpressions;
 
 namespace CodegaVpn;
 
-internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool WebProcessing = false, bool PostQuantumDns = false)
+internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool WebProcessing = false, bool PostQuantumDns = false, bool? EncryptedDns = null)
 {
     public const int MaxApps = 12;
     private const int MaxPathLength = 400;
     private const int MaxSettingsBytes = 32768;
     public const string StandardDns = "cloudflare";
     public static ConnectionOptions Default => new(StandardDns, []);
+    internal bool UseEncryptedDns => PostQuantumDns || (EncryptedDns ?? WebProcessing);
 
     private static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Codega", "VPN", "connection.json");
@@ -75,7 +76,7 @@ internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool W
     private static ConnectionOptions Normalize(ConnectionOptions? value) => new(
         value?.Dns is "quad9" or "adguard" ? value.Dns : StandardDns,
         (value?.DirectApps ?? []).Where(IsExecutablePath)
-            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxApps).ToArray(), value?.WebProcessing == true, value?.PostQuantumDns == true);
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxApps).ToArray(), value?.WebProcessing == true, value?.PostQuantumDns == true, value?.EncryptedDns);
 }
 
 internal static class TunnelConfiguration
@@ -90,30 +91,45 @@ internal static class TunnelConfiguration
         if (!options.WebProcessing)
         {
             definition["outbounds"]!.AsArray().Remove(proxy);
-            if (options.PostQuantumDns)
-                while (rules.Count > 1)
-                    rules.RemoveAt(rules.Count - 1);
-            else
+            rules.RemoveAt(rules.Count - 1);
+            rules.RemoveAt(rules.Count - 1);
+        }
+        else if (options.DirectApps.Length > 0)
+        {
+            rules.Insert(2, new JsonObject
             {
-                definition["inbounds"]!.AsArray().Single()!["dns_mode"] = "disabled";
-                route.Remove("rules");
-                route.Remove("default_domain_resolver");
-                definition.Remove("dns");
-                return;
-            }
+                ["process_path_regex"] = JsonSerializer.SerializeToNode(options.DirectApps.Select(path => $@"(?i)^{Regex.Escape(path)}\z")),
+                ["outbound"] = "network"
+            });
         }
 
-        var (server, host) = (options.PostQuantumDns ? "cloudflare-pq" : options.Dns) switch
+        if (options.UseEncryptedDns)
+            ConfigureDns(definition["dns"]!.AsObject(), options);
+        else
         {
-            "cloudflare-pq" => ("1.1.1.1", "one.one.one.one"),
-            "quad9" => ("9.9.9.9", "dns.quad9.net"),
-            "adguard" => ("94.140.14.14", "dns.adguard-dns.com"),
-            _ => (null, null)
+            definition["inbounds"]!.AsArray().Single()!["dns_mode"] = "disabled";
+            rules.RemoveAt(0);
+            route.Remove("default_domain_resolver");
+            definition.Remove("dns");
+            if (rules.Count == 0)
+                route.Remove("rules");
+        }
+    }
+
+    private static void ConfigureDns(JsonObject dns, ConnectionOptions options)
+    {
+        var (primary, secondary, host) = (options.PostQuantumDns ? "cloudflare-pq" : options.Dns) switch
+        {
+            "cloudflare-pq" => ("1.1.1.1", "1.0.0.1", "one.one.one.one"),
+            "quad9" => ("9.9.9.9", "149.112.112.112", "dns.quad9.net"),
+            "adguard" => ("94.140.14.14", "94.140.15.15", "dns.adguard-dns.com"),
+            _ => ("1.1.1.1", "1.0.0.1", null)
         };
-        if (server is not null)
+        var servers = dns["servers"]!.AsArray();
+        var resolver = servers.Single()!.AsObject();
+        resolver["server"] = primary;
+        if (host is not null)
         {
-            var resolver = definition["dns"]!["servers"]!.AsArray().Single(item => item!["tag"]!.GetValue<string>() == "public-dns")!;
-            resolver["server"] = server;
             var tls = new JsonObject { ["server_name"] = host };
             if (options.PostQuantumDns)
             {
@@ -124,13 +140,21 @@ internal static class TunnelConfiguration
             resolver["headers"] = new JsonObject { ["Host"] = host };
         }
 
-        if (options.WebProcessing && options.DirectApps.Length > 0)
-        {
-            rules.Insert(2, new JsonObject
-            {
-                ["process_path_regex"] = JsonSerializer.SerializeToNode(options.DirectApps.Select(path => $@"(?i)^{Regex.Escape(path)}\z")),
-                ["outbound"] = "network"
-            });
-        }
+        var backup = resolver.DeepClone().AsObject();
+        backup["tag"] = "public-dns-backup";
+        backup["server"] = secondary;
+        servers.Add(backup);
+        dns["timeout"] = "3s";
+        dns["rules"] = new JsonArray(
+            new JsonObject { ["action"] = "evaluate", ["server"] = "public-dns", ["timeout"] = "1200ms" },
+            DnsResponse("NOERROR"), DnsResponse("NXDOMAIN"), DnsResponse("REFUSED"));
+        dns["final"] = "public-dns-backup";
     }
+
+    private static JsonObject DnsResponse(string code) => new()
+    {
+        ["match_response"] = true,
+        ["response_rcode"] = code,
+        ["action"] = "respond"
+    };
 }
