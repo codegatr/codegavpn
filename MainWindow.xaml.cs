@@ -535,6 +535,7 @@ public partial class MainWindow : Window
             ShowFromTray();
             await CheckForUpdateAsync(manual: true);
         }));
+        menu.Items.Add("Geri bildirim gönder", null, (_, _) => Dispatcher.BeginInvoke(OpenFeedback));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Çıkış", null, (_, _) => Dispatcher.BeginInvoke(async () => await ExitAsync()));
         trayIcon = new Forms.NotifyIcon

@@ -208,7 +208,8 @@
                             <Button x:Name="CheckConnectionButton" Content="Bağlantıları test et"
                                     Click="CheckConnection_Click" Margin="0,0,7,3"/>
                             <Button x:Name="OpenDiscordButton" Content="Discord web uygulamasını aç" Click="OpenDiscord_Click" Margin="0,0,7,3"/>
-                            <Button x:Name="LocalUpdateButton" Content="Yerel paketten güncelle" Click="LocalUpdate_Click"/>
+                            <Button x:Name="LocalUpdateButton" Content="Yerel paketten güncelle" Click="LocalUpdate_Click" Margin="0,0,7,3"/>
+                            <Button Content="Geri bildirim gönder" Click="OpenFeedback_Click"/>
                         </WrapPanel>
                         <TextBlock Text="Test mevcut Windows bağlantısını kullanır. Hesap girişi ve sesli görüşme kapsam dışındadır."
                                    Foreground="{StaticResource Muted}" FontSize="12" Margin="0,7,0,0"/>

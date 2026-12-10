@@ -4,3 +4,5 @@
 /.vs/
 *.user
 /Engine/sing-box.exe
+/FeedbackServer/bin/
+/FeedbackServer/obj/
