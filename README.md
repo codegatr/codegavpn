@@ -50,7 +50,7 @@ Güncelleme denetimi sırasında üstte bir ilerleme animasyonu görünür. Yeni
 
 Her iki dağıtım paketini tek derlemeden üretmek için Windows üzerinde PowerShell 7, .NET 8 SDK ve NSIS kullanın.
 
-    .\Installer\Build-WindowsPackages.ps1 -Release 1.5.2-preview.1 -MakeNsis makensis.exe
+    .\Installer\Build-WindowsPackages.ps1 -Release 1.5.2 -MakeNsis makensis.exe
 
 Ana ekranda kurulu sürüm numarası görünür. Uygulama açılışta ve açıkken her 30 dakikada bir yayımlanan güncellemeleri denetler. Kararlı paketler kararlı sürümleri, önizleme paketleri ise daha yeni önizlemeleri ve kararlı sürümleri denetler. Uygulama öndeyken açılır pencere, arka planda veya simge durumundayken Windows bildirimi gösterir. Sürüm durumunu **Güncellemeleri denetle** düğmesiyle istediğiniz zaman kontrol edebilirsiniz. Uygun güncelleme paketi uygulama içinde indirilir ve GitHub sürüm kaydındaki SHA-256 ile doğrulanır. **Güncelle ve yeniden başlat** seçeneği kurulu veya taşınabilir kopyayı bulunduğu klasörde günceller. Onaydan sonra uygulama ve açık bağlantıları kapanır, kurulum tamamlanınca uygulama yeniden açılır.
 
@@ -68,7 +68,7 @@ Ayna kurulumu için stable.json ve imzaladığınız CODEGA-VPN kurulum dosyası
 
 ## Geri bildirim
 
-Bildirim alanındaki **Geri bildirim gönder** menüsüyle veya **Bağlantı tanılaması** bölümünden formu açabilirsiniz. Formun e-posta gönderebilmesi için [CODEGA geri bildirim servisi](FeedbackServer/README.md) HTTPS üzerinde yayımlanmalı ve sunucuda SMTP yapılandırılmalıdır.
+Bildirim alanındaki **Geri bildirim gönder** menüsüyle veya **Bağlantı tanılaması** bölümünden formu açabilirsiniz. **E-posta taslağını aç** alıcıyı, konuyu ve mesajı posta uygulamasına aktarır. **Metni kopyala** seçeneği posta uygulaması tanımlı olmadığında da çalışır. [CODEGA geri bildirim servisi](FeedbackServer/README.md) etkin olduğunda uygulama içinden gönderim de açılır.
 
 ## Ağ bileşenleri
 

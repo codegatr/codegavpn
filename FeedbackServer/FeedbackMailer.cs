@@ -41,6 +41,9 @@ internal sealed class FeedbackMailer(IConfiguration settings)
     private readonly string? recipient = settings["Feedback:Recipient"];
     private readonly string? appPassword = ReadPassword(settings);
 
+    internal bool IsConfigured => appPassword is { Length: 16 } &&
+        MailboxAddress.TryParse(sender, out _) && MailboxAddress.TryParse(recipient, out _);
+
     private static string? ReadPassword(IConfiguration settings)
     {
         if (settings["Feedback:AppPassword"] is { } value)

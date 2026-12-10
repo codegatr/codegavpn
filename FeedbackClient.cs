@@ -14,6 +14,25 @@ internal static class FeedbackClient
         Timeout = TimeSpan.FromSeconds(22)
     };
 
+    internal static async Task<bool> IsAvailableAsync(HttpClient client, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(3));
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(Endpoint, "feedback/status"));
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            return response.StatusCode == HttpStatusCode.NoContent;
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    public static Task<bool> IsAvailableAsync(CancellationToken cancellationToken) =>
+        IsAvailableAsync(Client, cancellationToken);
+
     public static Task<FeedbackResult> SendAsync(string category, string message, CancellationToken cancellationToken) =>
         SendAsync(Client, category, message, cancellationToken);
 

@@ -1,5 +1,7 @@
 using System.Windows;
-using System.Windows.Controls;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace CodegaVpn;
 
@@ -8,7 +10,66 @@ public partial class FeedbackDialog : Window
     private readonly CancellationTokenSource lifetime = new();
     private bool closed;
 
-    public FeedbackDialog() => InitializeComponent();
+    public FeedbackDialog()
+    {
+        InitializeComponent();
+        Loaded += async (_, _) =>
+        {
+            var available = await FeedbackClient.IsAvailableAsync(lifetime.Token);
+            if (!closed && available)
+                SendFeedbackButton.Visibility = Visibility.Visible;
+        };
+    }
+
+    private FeedbackDraft? ReadDraft()
+    {
+        var message = Message.Text.Trim();
+        if (message.Length is >= 10 and <= 2000 && Category.SelectedValue is string category)
+            return FeedbackDraft.Create(category, message, ReleaseVersion.Current.ToString());
+
+        FeedbackStatus.Text = "Mesajınız 10 ile 2.000 karakter arasında olmalı.";
+        Message.Focus();
+        return null;
+    }
+
+    private void OpenMail_Click(object sender, RoutedEventArgs e)
+    {
+        var draft = ReadDraft();
+        if (draft is null)
+            return;
+        if (draft.MailTo() is not { } address)
+        {
+            FeedbackStatus.Text = "Bu taslak uzun. Metni kopyalayıp e-posta uygulamanıza yapıştırabilirsiniz.";
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(address) { UseShellExecute = true })?.Dispose();
+            FeedbackStatus.Text = "Taslağı e-posta uygulamanızda gözden geçirip gönderebilirsiniz.";
+        }
+        catch (Exception error) when (error is Win32Exception or InvalidOperationException)
+        {
+            FeedbackStatus.Text = "E-posta uygulaması açılamadı. Metni kopyalayabilirsiniz.";
+        }
+    }
+
+    private void CopyFeedback_Click(object sender, RoutedEventArgs e)
+    {
+        var draft = ReadDraft();
+        if (draft is null)
+            return;
+
+        try
+        {
+            Clipboard.SetText(draft.ClipboardText());
+            FeedbackStatus.Text = "Alıcı, konu ve mesaj panoya kopyalandı.";
+        }
+        catch (ExternalException)
+        {
+            FeedbackStatus.Text = "Pano kullanılamadı. Metin bu pencerede duruyor.";
+        }
+    }
 
     private async void Send_Click(object sender, RoutedEventArgs e)
     {
@@ -35,7 +96,7 @@ public partial class FeedbackDialog : Window
             FeedbackResult.Sent => "Geri bildiriminiz gönderildi.",
             FeedbackResult.Invalid => "Geri bildirim doğrulanamadı. Metni kontrol edin.",
             FeedbackResult.RateLimited => "Gönderim sınırına ulaşıldı. Daha sonra tekrar deneyin.",
-            _ => "Geri bildirim hizmetine ulaşılamadı. Mesajınız bu pencerede duruyor."
+            _ => "Sunucuya ulaşılamadı. Mesajınızı e-posta taslağı olarak açabilirsiniz."
         };
         if (result == FeedbackResult.Sent)
             Message.Clear();

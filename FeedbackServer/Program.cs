@@ -12,7 +12,8 @@ builder.Services.AddSingleton<FeedbackMailer>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(_ =>
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        !HttpMethods.IsPost(context.Request.Method) ? RateLimitPartition.GetNoLimiter("readiness") :
         RateLimitPartition.GetFixedWindowLimiter("mailbox", _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = 45,
@@ -35,6 +36,9 @@ app.Use(async (context, next) =>
     await next();
 });
 app.UseRateLimiter();
+
+app.MapGet("/api/feedback/status", (FeedbackMailer mailer) =>
+    mailer.IsConfigured ? Results.NoContent() : Results.StatusCode(StatusCodes.Status503ServiceUnavailable));
 
 app.MapPost("/api/feedback", async (FeedbackRequest request, FeedbackMailer mailer, CancellationToken cancellationToken) =>
 {
