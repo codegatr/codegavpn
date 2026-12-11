@@ -14,16 +14,30 @@ function finish(int $status): never
 
 function privateDirectory(): ?string
 {
-    $path = getenv('CODEGA_FEEDBACK_PRIVATE_DIR');
-    if (!$path && preg_match('~^(/home/[^/]+)/domains/~', __DIR__, $match)) {
-        $path = $match[1] . '/codega-feedback-private';
-    }
-    $directory = $path ? realpath($path) : false;
     $root = realpath($_SERVER['DOCUMENT_ROOT'] ?? '') ?: __DIR__;
-    if ($directory === false || $directory === $root || str_starts_with($directory, $root . DIRECTORY_SEPARATOR)) {
-        return null;
+    $override = getenv('CODEGA_FEEDBACK_PRIVATE_DIR');
+    if (is_string($override) && $override !== '') {
+        $locations = [$override];
+    } else {
+        $locations = [dirname($root) . '/codega-feedback-private'];
+        if (preg_match('~^(/home/[^/]+)/domains/~', __DIR__, $match)) {
+            $locations[] = $match[1] . '/codega-feedback-private';
+        }
     }
-    return $directory;
+    foreach ($locations as $path) {
+        $directory = realpath($path);
+        if ($directory === false || strcasecmp($directory, $root) === 0 ||
+            strncasecmp($directory, $root . DIRECTORY_SEPARATOR, strlen($root . DIRECTORY_SEPARATOR)) === 0 ||
+            preg_match('~(?:^|/)(?:public_html|private_html)(?:/|$)~i', str_replace('\\', '/', $directory))) {
+            continue;
+        }
+
+        $config = $directory . DIRECTORY_SEPARATOR . 'config.php';
+        if (realpath($config) === $config && is_readable($config)) {
+            return $directory;
+        }
+    }
+    return null;
 }
 
 function claimMailSlot(string $directory, string $address): bool
@@ -80,7 +94,7 @@ if ($method !== 'POST' && !$readiness) {
 
 try {
     $directory = privateDirectory();
-    if ($directory === null || !is_readable($directory . '/config.php')) {
+    if ($directory === null) {
         finish(503);
     }
     $config = require $directory . '/config.php';

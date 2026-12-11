@@ -1,7 +1,7 @@
 param([string]$Output = (Join-Path $PSScriptRoot '..\dist\CODEGA-Feedback-DirectAdmin.zip'))
 
 $ErrorActionPreference = 'Stop'
-$destination = [IO.Path]::GetFullPath($Output)
+$destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
 if (Test-Path -LiteralPath $destination) { throw "Output already exists: $destination" }
 [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination))
 $temp=Join-Path ([IO.Path]::GetTempPath()) ("CodegaFeedbackDirectAdmin-" + [Guid]::NewGuid().ToString('N'))

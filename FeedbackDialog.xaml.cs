@@ -14,12 +14,30 @@ public partial class FeedbackDialog : Window
     public FeedbackDialog()
     {
         InitializeComponent();
-        Loaded += async (_, _) =>
-        {
-            feedbackEndpoint = await FeedbackClient.FindEndpointAsync(lifetime.Token);
-            if (!closed && feedbackEndpoint is not null)
-                SendFeedbackButton.Visibility = Visibility.Visible;
-        };
+        Loaded += async (_, _) => await CheckServiceAsync();
+    }
+
+    private async void CheckService_Click(object sender, RoutedEventArgs e) => await CheckServiceAsync();
+
+    private async Task CheckServiceAsync()
+    {
+        if (!CheckFeedbackServiceButton.IsEnabled || closed)
+            return;
+        CheckFeedbackServiceButton.IsEnabled = false;
+        FeedbackServiceStatus.Text = "Gönderim sunucusu denetleniyor…";
+        feedbackEndpoint = null;
+        SendFeedbackButton.Visibility = Visibility.Collapsed;
+
+        var endpoint = await FeedbackClient.FindEndpointAsync(lifetime.Token);
+        if (closed)
+            return;
+
+        feedbackEndpoint = endpoint;
+        SendFeedbackButton.Visibility = endpoint is null ? Visibility.Collapsed : Visibility.Visible;
+        FeedbackServiceStatus.Text = endpoint is null
+            ? "Sunucuya ulaşılamadı. E-posta taslağı kullanılabilir."
+            : "Uygulama içinden gönderim kullanılabilir.";
+        CheckFeedbackServiceButton.IsEnabled = true;
     }
 
     private FeedbackDraft? ReadDraft()
@@ -85,7 +103,7 @@ public partial class FeedbackDialog : Window
             return;
         }
 
-        SendFeedbackButton.IsEnabled = Category.IsEnabled = false;
+        SendFeedbackButton.IsEnabled = Category.IsEnabled = CheckFeedbackServiceButton.IsEnabled = false;
         Message.IsReadOnly = true;
         FeedbackStatus.Text = "Gönderiliyor…";
         var result = await FeedbackClient.SendAsync(endpoint, category, message, lifetime.Token);
@@ -101,7 +119,13 @@ public partial class FeedbackDialog : Window
         };
         if (result == FeedbackResult.Sent)
             Message.Clear();
-        SendFeedbackButton.IsEnabled = Category.IsEnabled = true;
+        if (result == FeedbackResult.Unavailable)
+        {
+            feedbackEndpoint = null;
+            SendFeedbackButton.Visibility = Visibility.Collapsed;
+            FeedbackServiceStatus.Text = "Sunucu yeniden kontrol edilebilir.";
+        }
+        SendFeedbackButton.IsEnabled = Category.IsEnabled = CheckFeedbackServiceButton.IsEnabled = true;
         Message.IsReadOnly = false;
     }
 
