@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
 
 namespace CodegaVpn;
 
@@ -13,10 +15,15 @@ internal static class UpdateShutdown
         try
         {
             var helper = Environment.ProcessPath;
+            target = Path.GetFullPath(target);
             if (helper is null || !Path.GetFileName(helper).Equals("CODEGA-VPN.pending.exe", StringComparison.OrdinalIgnoreCase) ||
-                !Path.GetFullPath(target).Equals(Path.Combine(Path.GetDirectoryName(helper)!, "CODEGA-VPN.exe"),
-                    StringComparison.OrdinalIgnoreCase))
+                !Path.GetFileName(target).Equals("CODEGA-VPN.exe", StringComparison.OrdinalIgnoreCase))
                 return 5;
+
+            var directory = GetLongPath(Path.GetDirectoryName(helper)!);
+            if (!GetLongPath(Path.GetDirectoryName(target)!).Equals(directory, StringComparison.OrdinalIgnoreCase))
+                return 5;
+            target = Path.Combine(directory, "CODEGA-VPN.exe");
 
             using var self = Process.GetCurrentProcess();
             var processes = Process.GetProcessesByName("CODEGA-VPN");
@@ -51,7 +58,8 @@ internal static class UpdateShutdown
         try
         {
             return process.SessionId == sessionId &&
-                string.Equals(process.MainModule?.FileName, target, StringComparison.OrdinalIgnoreCase) &&
+                process.MainModule?.FileName is { } path &&
+                string.Equals(GetLongPath(path), target, StringComparison.OrdinalIgnoreCase) &&
                 !process.HasExited;
         }
         catch (Exception error) when (error is Win32Exception or InvalidOperationException)
@@ -59,6 +67,23 @@ internal static class UpdateShutdown
             return false;
         }
     }
+
+    private static string GetLongPath(string path)
+    {
+        var buffer = new StringBuilder(260);
+        var length = GetLongPathName(path, buffer, (uint)buffer.Capacity);
+        if (length >= buffer.Capacity)
+        {
+            buffer.EnsureCapacity(checked((int)length));
+            length = GetLongPathName(path, buffer, (uint)buffer.Capacity);
+        }
+        if (length == 0 || length >= buffer.Capacity)
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        return buffer.ToString();
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "GetLongPathNameW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetLongPathName(string shortPath, StringBuilder longPath, uint bufferLength);
 
     private static async Task RequestExitAsync(Process process)
     {
