@@ -75,6 +75,9 @@
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock x:Name="UpdateHeading" Text="Güncelleme hazır" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/>
                         <TextBlock x:Name="UpdateText" AutomationProperties.LiveSetting="Polite"/>
+                        <TextBlock x:Name="UpdateReleaseLink" Visibility="Collapsed" Margin="0,4,0,0">
+                            <Hyperlink Click="OpenUpdateRelease_Click" Foreground="{StaticResource Accent}">Sürüm sayfası</Hyperlink>
+                        </TextBlock>
                     </StackPanel>
                 </DockPanel>
             </Border>

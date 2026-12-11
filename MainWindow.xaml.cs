@@ -375,6 +375,9 @@ public partial class MainWindow : Window
             var downloadCancelled = false;
             if (downloadedSetup is null && update.Installer is { } installer)
             {
+                if (isNew)
+                    NotifyUpdate($"CODEGA VPN {update.Version} bulundu. İndirme başlatılıyor.", manual);
+
                 var result = await DownloadUpdateAsync(update, installer, cancellationToken);
                 downloadCancelled = result.Cancelled;
                 if (closed || cancellationToken.IsCancellationRequested)
@@ -385,21 +388,17 @@ public partial class MainWindow : Window
 
             if (downloadedSetup is not null)
                 message = $"Sürüm {update.Version} kuruluma hazır. Yeniden başlatırken açık bağlantılar kapanır.";
-            SetUpdateMessage(message, canApply: downloadedSetup is not null);
-            if (!downloadCancelled && (isNew || manual || downloadedSetup is not null))
-            {
-                updatePopupPending = true;
-                ShowPendingUpdatePopup();
-                if (updatePopupPending && !manual)
-                    ShowUpdateBalloon(downloadedSetup is not null ? $"CODEGA VPN {update.Version} kuruluma hazır." : message);
-            }
+            SetUpdateMessage(message, canApply: downloadedSetup is not null,
+                canRetry: downloadedSetup is null && update.Installer is not null);
+            if (!downloadCancelled && (manual || downloadedSetup is not null || isNew && update.Installer is null))
+                NotifyUpdate(downloadedSetup is not null ? $"CODEGA VPN {update.Version} kuruluma hazır." : message, manual);
         }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException
                                       or JsonException or KeyNotFoundException or InvalidOperationException)
         {
             if ((manual || availableUpdate is null) && !closed && !cancellationToken.IsCancellationRequested)
-                SetUpdateMessage("GitHub sürüm bilgisi alınamadı. Sürüm sayfasından kurulabilir veya taşınabilir pakete ulaşabilirsiniz.",
-                    canApply: downloadedSetup is not null);
+                SetUpdateMessage("Sürüm bilgisi alınamadı. Yeniden denetleyebilir veya sürüm sayfasını açabilirsiniz.",
+                    canApply: downloadedSetup is not null, canRetry: availableUpdate?.Installer is not null);
         }
         finally
         {
@@ -430,7 +429,7 @@ public partial class MainWindow : Window
                     if (closed || !receiving || download.IsCancellationRequested)
                         return;
                     UpdateCheckProgress.Value = percent;
-                    UpdateText.Text = percent == 100
+                    UpdateText.Text = UpdatePopupText.Text = percent == 100
                         ? $"Sürüm {update.Version} doğrulandı."
                         : $"Sürüm {update.Version} indiriliyor · %{percent}";
                 });
@@ -450,14 +449,9 @@ public partial class MainWindow : Window
                     return (null, false);
                 }
                 catch (Exception error) when (attempt == 1 && !download.IsCancellationRequested &&
-                                              (error is TimeoutException or HttpRequestException { StatusCode: null } ||
-                                               installer.Url.IdnHost == SignedUpdateManifest.Mirror.IdnHost && error is HttpRequestException or System.IO.InvalidDataException))
+                                              ShouldRetryDownload(error, installer))
                 {
-                    continue;
-                }
-                catch (OperationCanceledException) when (download.IsCancellationRequested)
-                {
-                    return ("İndirme iptal edildi. Yeniden denetleyebilir veya sürüm sayfasını açabilirsiniz.", true);
+                    await Task.Delay(TimeSpan.FromSeconds(1.5), download.Token);
                 }
                 catch (TimeoutException error)
                 {
@@ -471,6 +465,10 @@ public partial class MainWindow : Window
                 finally { receiving = false; }
             }
         }
+        catch (OperationCanceledException) when (download.IsCancellationRequested)
+        {
+            return ("İndirme iptal edildi. Yeniden denetleyebilir veya sürüm sayfasını açabilirsiniz.", true);
+        }
         finally
         {
             updateDownload = null;
@@ -479,13 +477,33 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SetUpdateMessage(string message, bool canApply, bool busy = false)
+    private static bool ShouldRetryDownload(Exception error, UpdateAsset installer) =>
+        error is TimeoutException ||
+        error is HttpRequestException request &&
+            (installer.Url.IdnHost == SignedUpdateManifest.Mirror.IdnHost ||
+             request.StatusCode is null || (int)request.StatusCode is 408 or 429 or 500 or 502 or 503 or 504) ||
+        error is System.IO.InvalidDataException && installer.Url.IdnHost == SignedUpdateManifest.Mirror.IdnHost;
+
+    private void NotifyUpdate(string message, bool manual)
+    {
+        if (UpdatePopup.IsOpen)
+            return;
+
+        updatePopupPending = true;
+        ShowPendingUpdatePopup();
+        if (updatePopupPending && !manual)
+            ShowUpdateBalloon(message);
+    }
+
+    private void SetUpdateMessage(string message, bool canApply, bool busy = false, bool canRetry = false)
     {
         UpdateHeading.Text = busy ? "Güncelleme indiriliyor" : canApply ? "Güncelleme hazır" : "Güncelleme mevcut";
         UpdatePopupHeading.Text = canApply ? "Yeni sürüm hazır" : "Yeni sürüm mevcut";
         UpdateText.Text = message;
         UpdatePopupText.Text = message;
-        UpdateBannerAction.Content = UpdatePopupAction.Content = canApply ? "Güncelle ve yeniden başlat" : "Sürüm sayfası";
+        UpdateBannerAction.Content = UpdatePopupAction.Content = canApply ? "Güncelle ve yeniden başlat"
+            : canRetry ? "Yeniden dene" : "Sürüm sayfası";
+        UpdateReleaseLink.Visibility = canRetry ? Visibility.Visible : Visibility.Collapsed;
         UpdateBannerAction.IsEnabled = true;
         UpdatePopupAction.IsEnabled = !busy;
         UpdateNotice.Visibility = Visibility.Visible;
@@ -602,6 +620,18 @@ public partial class MainWindow : Window
 
     private async void OpenUpdate_Click(object sender, RoutedEventArgs e) => await ApplyOrOpenUpdateAsync();
 
+    private void OpenUpdateRelease_Click(object sender, RoutedEventArgs e) => OpenUpdateRelease();
+
+    private void OpenUpdateRelease()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo((availableUpdate?.ReleasePage ?? ReleaseUpdates.PublicReleasePage).AbsoluteUri)
+                { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception error) { ShowError(error.Message); }
+    }
+
     private void DismissUpdate_Click(object sender, RoutedEventArgs e)
     {
         if (updateDownload is { } activeDownload)
@@ -625,10 +655,18 @@ public partial class MainWindow : Window
         UpdatePopup.IsOpen = false;
         if (downloadedSetup is null || update?.Installer is not { } installer)
         {
-            try { Process.Start(new ProcessStartInfo((update?.ReleasePage ?? ReleaseUpdates.PublicReleasePage).AbsoluteUri) { UseShellExecute = true })?.Dispose(); }
-            catch (Exception error) { ShowError(error.Message); }
+            if (!updateChecking && update?.Installer is not null)
+            {
+                await CheckForUpdateAsync(manual: true);
+                return;
+            }
+
+            OpenUpdateRelease();
             return;
         }
+
+        if (updateChecking)
+            return;
 
         if (starting)
         {
