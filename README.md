@@ -18,6 +18,7 @@ CODEGA VPN, Windows x64 için ücretsiz ve hesapsız yerel erişim uygulamasıd�
 Hizmet için kullanıcı adı, parola veya uzak VPN sunucusu gerekmez. İnternet çıkışı kendi bağlantınızdır ve dış IP’niz değişmez. Sistem genelinde erişim varsayılan olarak trafiği doğrudan yönlendirir ve Windows DNS ayarlarını kullanır. Web işleme açıldığında 80 ve 443 numaralı TCP portları yerel Shroudly motorundan geçer. IP adresine dayalı engeller veya sitelerin kendi erişim kuralları devam edebilir.
 
 CODEGA, sistem genelinde bağlantıyı açmadan önce ve bağlantı açıkken Microsoft ve Cloudflare için kısa HTTPS erişim denetimleri yapar. Art arda iki denetim de her iki hedefte başarısız olursa sanal bağdaştırıcıyı kapatır.
+Windows ağ motoru beklenmedik şekilde kapandığında CODEGA bunu algılar, oturumu kapatır ve normal internet erişimini yeniden denetler.
 
 **Tarayıcıyı aç** düğmesi ayrı bir Edge veya Chrome oturumunu yönetici onayı olmadan başlatır.
 
@@ -34,7 +35,7 @@ CODEGA, sistem genelinde bağlantıyı açmadan önce ve bağlantı açıkken Mi
 
 **Post-kuantum DNS** isteğe bağlıdır ve bir sonraki sistem bağlantısında uygulanır. CODEGA tarafından işlenen DNS sorguları Cloudflare çözümleyicisine TLS 1.3 ve hibrit X25519MLKEM768 ile gider. Bu profilde klasik TLS anahtar anlaşmasına geri dönüş yapılmaz. Kapsam CODEGA DNS trafiğidir. Ağ trafiği mevcut hattınızdan çıkar ve kendi DNS yöntemini kullanan uygulamalar ayrı çözümleyicilerle çalışabilir. [Cloudflare post-kuantum belgeleri](https://developers.cloudflare.com/ssl/post-quantum-cryptography/)
 
-**Bağlantı tanılaması**, Discord web uygulamasına, Windows x64 Discord güncelleme sunucusuna, Discord ağ geçidine ve CODEGA sürüm sunucusuna erişimi ayrı ayrı denetler. Testler mevcut Windows bağlantısını kullanır ve hesap bilgisi göndermez. Discord girişi ve ses bağlantısı ayrı aşamalardır. **Discord web uygulamasını aç** seçeneği web uygulamasını yerel motoru kullanan ayrı bir tarayıcı oturumunda açar.
+**Bağlantı tanılaması** genel internet erişimini, Discord web uygulamasını, HTTP API'yi, Windows x64 güncelleme sunucusunu, Discord ağ geçidini ve CODEGA sürüm sunucusunu ayrı ayrı denetler. Yanıt sürelerini ve bağlantı hatalarını gösterir. **Sonucu kopyala** seçeneği tanılamayı panoya alır. Testler mevcut Windows bağlantısını kullanır ve hesap bilgisi göndermez. Discord girişi ve ses bağlantısı ayrı aşamalardır. **Discord web uygulamasını aç** seçeneği web uygulamasını yerel motoru kullanan ayrı bir tarayıcı oturumunda açar.
 
 ## Oturum trafiği
 
@@ -50,7 +51,7 @@ Güncelleme denetimi sırasında üstte bir ilerleme animasyonu görünür. Yeni
 
 Her iki dağıtım paketini tek derlemeden üretmek için Windows üzerinde PowerShell 7, .NET 8 SDK ve NSIS kullanın.
 
-    .\Installer\Build-WindowsPackages.ps1 -Release 1.5.3 -MakeNsis makensis.exe
+    .\Installer\Build-WindowsPackages.ps1 -Release 1.5.4 -MakeNsis makensis.exe
 
 Ana ekranda kurulu sürüm numarası görünür. Uygulama açılışta ve açıkken her 30 dakikada bir yayımlanan güncellemeleri denetler. Kararlı paketler kararlı sürümleri, önizleme paketleri ise daha yeni önizlemeleri ve kararlı sürümleri denetler. Uygulama öndeyken açılır pencere, arka planda veya simge durumundayken Windows bildirimi gösterir. Sürüm durumunu **Güncellemeleri denetle** düğmesiyle istediğiniz zaman kontrol edebilirsiniz. Uygun güncelleme paketi uygulama içinde indirilir ve GitHub sürüm kaydındaki SHA-256 ile doğrulanır. **Güncelle ve yeniden başlat** seçeneği kurulu veya taşınabilir kopyayı bulunduğu klasörde günceller. Onaydan sonra uygulama ve açık bağlantıları kapanır, kurulum tamamlanınca uygulama yeniden açılır.
 

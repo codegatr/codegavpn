@@ -11,12 +11,14 @@ internal sealed class NetworkTunnel : IDisposable
     private Task? completion;
 
     public bool IsRunning => completion is { IsCompleted: false };
+    public bool HasEnded => completion is { IsCompleted: true };
 
     public async Task StartAsync(int proxyPort, ConnectionOptions options)
     {
         if (IsRunning)
             return;
 
+        Dispose();
         var id = Guid.NewGuid().ToString("N");
         var connection = new NamedPipeServerStream(PipeName(id), PipeDirection.InOut, 1,
             PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
@@ -81,9 +83,14 @@ internal sealed class NetworkTunnel : IDisposable
         var stopped = completion;
         try
         {
-            if (active is { IsConnected: true } && stopped is not null)
+            if (stopped is { IsCompleted: false } && active is not null)
             {
-                await active.WriteAsync(new byte[] { 1 });
+                try
+                {
+                    if (active.IsConnected)
+                        await active.WriteAsync(new byte[] { 1 });
+                }
+                catch (IOException) when (!active.IsConnected || stopped.IsCompleted) { }
                 await stopped.WaitAsync(TimeSpan.FromSeconds(12));
             }
         }

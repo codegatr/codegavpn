@@ -201,7 +201,7 @@ public partial class MainWindow : Window
         if (closed)
             return;
 
-        if (!await connectivity.IsReachableAsync())
+        if (!await connectivity.IsReachableAsync(updateLifetime.Token))
         {
             if (!closed)
                 ShowError("İnternet doğrulanamadı. Windows bağlantısını korumak için sistem geneli mod açılmadı.");

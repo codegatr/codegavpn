@@ -12,12 +12,13 @@ internal sealed class InternetProbe : IDisposable
         ConnectTimeout = TimeSpan.FromSeconds(3)
     }) { Timeout = Timeout.InfiniteTimeSpan };
 
-    public Task<bool> IsReachableAsync() => IsReachableAsync(
-        new Uri("https://www.microsoft.com/"), new Uri("https://www.cloudflare.com/"));
+    public Task<bool> IsReachableAsync(CancellationToken cancellationToken = default) => IsReachableAsync(
+        new Uri("https://www.microsoft.com/"), new Uri("https://www.cloudflare.com/"), cancellationToken);
 
-    internal async Task<bool> IsReachableAsync(Uri first, Uri second)
+    internal async Task<bool> IsReachableAsync(Uri first, Uri second, CancellationToken cancellationToken = default)
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(3));
         var a = ProbeAsync(first, timeout.Token);
         var b = ProbeAsync(second, timeout.Token);
         var completed = await Task.WhenAny(a, b);
@@ -25,6 +26,7 @@ internal sealed class InternetProbe : IDisposable
             return await (ReferenceEquals(completed, a) ? b : a);
 
         await timeout.CancelAsync();
+        await (ReferenceEquals(completed, a) ? b : a);
         return true;
     }
 

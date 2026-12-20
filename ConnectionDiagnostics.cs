@@ -1,4 +1,5 @@
 using System.IO;
+using System.Diagnostics;
 using System.Net.Http;
 using System.Net.WebSockets;
 using System.Text.Json;
@@ -11,6 +12,7 @@ internal static class ConnectionDiagnostics
     private static readonly Uri DiscordUpdate = new(
         "https://updates.discord.com/distributions/app/manifests/latest?channel=stable&platform=win&arch=x64");
     private static readonly Uri DiscordGateway = new("wss://gateway.discord.gg/?v=10&encoding=json");
+    private static readonly Uri DiscordApi = new("https://discord.com/api/v10/gateway");
 
     public static async Task<string[]> RunAsync(CancellationToken cancellationToken)
     {
@@ -24,7 +26,9 @@ internal static class ConnectionDiagnostics
 
     internal static Task<string[]> RunAsync(HttpClient client, Uri gateway, CancellationToken cancellationToken) =>
         Task.WhenAll(
+            InspectHttpAsync(client, "Genel internet", new Uri("https://www.microsoft.com/"), cancellationToken),
             InspectHttpAsync(client, "Discord web", DiscordWeb, cancellationToken),
+            InspectHttpAsync(client, "Discord HTTP API", DiscordApi, cancellationToken),
             InspectHttpAsync(client, "Discord güncelleme sunucusu", DiscordUpdate, cancellationToken),
             InspectGatewayAsync(gateway, cancellationToken),
             InspectHttpAsync(client, "CODEGA sürüm sunucusu", ReleaseUpdates.StableFeed, cancellationToken));
@@ -33,13 +37,14 @@ internal static class ConnectionDiagnostics
     {
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         budget.CancelAfter(TimeSpan.FromSeconds(8));
+        var elapsed = Stopwatch.StartNew();
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.UserAgent.ParseAdd($"CODEGA-VPN/{ReleaseVersion.Current}");
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, budget.Token);
-            return response.IsSuccessStatusCode ? $"{name} — Erişilebilir"
-                : $"{name} — Sunucu HTTP {(int)response.StatusCode} döndürdü";
+            return response.IsSuccessStatusCode ? $"{name} — Erişilebilir ({elapsed.ElapsedMilliseconds} ms)"
+                : $"{name} — Sunucu HTTP {(int)response.StatusCode} döndürdü ({elapsed.ElapsedMilliseconds} ms)";
         }
         catch (HttpRequestException error)
         {
@@ -61,6 +66,7 @@ internal static class ConnectionDiagnostics
     {
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         budget.CancelAfter(TimeSpan.FromSeconds(8));
+        var elapsed = Stopwatch.StartNew();
         try
         {
             using var socket = new ClientWebSocket();
@@ -82,7 +88,7 @@ internal static class ConnectionDiagnostics
             var root = document.RootElement;
             return root.ValueKind == JsonValueKind.Object && root.TryGetProperty("op", out var opcode) &&
                 opcode.ValueKind == JsonValueKind.Number && opcode.TryGetInt32(out var value) && value == 10
-                ? "Discord ağ geçidi — Erişilebilir"
+                ? $"Discord ağ geçidi — Erişilebilir ({elapsed.ElapsedMilliseconds} ms)"
                 : "Discord ağ geçidi — Beklenmeyen yanıt";
         }
         catch (OperationCanceledException)

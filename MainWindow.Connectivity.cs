@@ -17,7 +17,7 @@ public partial class MainWindow
         {
             if (attempt > 0)
                 await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
-            if (await connectivity.IsReachableAsync())
+            if (await connectivity.IsReachableAsync(cancellationToken) && tunnel.IsRunning)
                 return true;
         }
         return false;
@@ -31,11 +31,16 @@ public partial class MainWindow
 
     private async Task MonitorInternetAsync()
     {
-        if (starting || exiting || !tunnel.IsRunning)
+        if (starting || exiting || applyingUpdate || closed)
             return;
 
+        var workerExited = tunnel.HasEnded;
+        if (!workerExited && !tunnel.IsRunning)
+            return;
         var coreExited = activeWebProcessing && !session.IsRunning;
-        if (!coreExited)
+        var reason = workerExited ? "Windows ağ motoru beklenmedik şekilde kapandı."
+            : coreExited ? "Yerel ağ motoru kapandı." : "İnternet erişimi kesildi.";
+        if (!workerExited && !coreExited)
         {
             if (probingInternet || Environment.TickCount64 < nextInternetProbe)
                 return;
@@ -43,10 +48,10 @@ public partial class MainWindow
             var observedSession = tunnelTraffic;
             probingInternet = true;
             bool reachable;
-            try { reachable = await connectivity.IsReachableAsync(); }
+            try { reachable = await connectivity.IsReachableAsync(updateLifetime.Token); }
             finally { probingInternet = false; }
 
-            if (closed || starting || exiting || !tunnel.IsRunning || !ReferenceEquals(observedSession, tunnelTraffic))
+            if (closed || starting || exiting || applyingUpdate || !tunnel.IsRunning || !ReferenceEquals(observedSession, tunnelTraffic))
                 return;
 
             nextInternetProbe = Environment.TickCount64 + InternetProbeInterval;
@@ -57,7 +62,7 @@ public partial class MainWindow
 
         starting = true;
         RenderStatus();
-        try { await StopForInternetAsync(coreExited ? "Yerel ağ motoru kapandı." : "İnternet erişimi kesildi."); }
+        try { await StopForInternetAsync(reason); }
         finally
         {
             starting = false;
@@ -74,9 +79,9 @@ public partial class MainWindow
             await tunnel.StopAsync();
             if (closed)
                 return;
-            var restored = await connectivity.IsReachableAsync();
+            var restored = await connectivity.IsReachableAsync(updateLifetime.Token);
             message = restored
-                ? $"{reason} CODEGA oturumu kapatıldı ve Windows internet erişimi doğrulandı."
+                ? $"{reason} CODEGA oturumu kapatıldı ve Windows internet erişimi doğrulandı. İsterseniz sistem genelinde yeniden bağlanabilirsiniz."
                 : $"{reason} CODEGA oturumu kapatıldı. Windows internet erişimi henüz doğrulanamadı.";
         }
         catch (Exception error) when (error is IOException or TimeoutException or InvalidOperationException)
@@ -86,6 +91,7 @@ public partial class MainWindow
 
         if (closed)
             return;
+        activeConnectionOptions = null;
         RenderTraffic();
         ShowError(message);
         if (!IsVisible)
