@@ -51,6 +51,7 @@ public partial class MainWindow : Window
         Loaded += (_, _) =>
         {
             InitializeTray();
+            CloseDiscordRelay();
             _ = Task.Run(UpdateInstaller.CleanOldDownloads);
             statusTimer.Start();
             updateTimer.Start();
@@ -74,9 +75,15 @@ public partial class MainWindow : Window
         Deactivated += (_, _) => RefreshUpdatePopup();
         statusTimer.Tick += async (_, _) =>
         {
+            await RefreshWarpAsync();
             await MonitorInternetAsync();
             if (closed)
                 return;
+            if (!starting && discordRelay is not null && !session.IsRunning)
+            {
+                CloseDiscordRelay();
+                DiscordRepairStatus.Text = "Yerel motor kapandı. Discord onarımını yeniden başlatabilirsiniz.";
+            }
 
             RenderStatus();
             await RefreshTrafficAsync();
@@ -87,6 +94,7 @@ public partial class MainWindow : Window
             closed = true;
             statusTimer.Stop();
             updateTimer.Stop();
+            CloseDiscordRelay();
             tunnel.Dispose();
             session.Dispose();
             connectivity.Dispose();
@@ -184,10 +192,11 @@ public partial class MainWindow : Window
 
     private async Task StartSystemConnectionAsync(ConnectionOptions options, bool reconnect)
     {
-        if (await CloudflareConnection.IsConnectedAsync())
+        warpState = await CloudflareConnection.GetStatusAsync();
+        if (warpState is WarpState.Connected or WarpState.Connecting or WarpState.Unknown)
         {
             if (!closed)
-                ShowError("Cloudflare One (WARP) etkin. İki bağlantının çakışmaması için CODEGA sistem geneli modu başlatılmadı.");
+                ShowError("Cloudflare WARP etkin veya durumu doğrulanamadı. Bağlantı çakışmasını önlemek için CODEGA sistem geneli modu başlatılmadı.");
             return;
         }
         if (closed)
@@ -242,6 +251,7 @@ public partial class MainWindow : Window
 
     private void RenderStatus()
     {
+        RenderWarp();
         StatusText.Text = starting ? "BEKLEYİN..." : tunnel.IsRunning
             ? ActiveRoutingStatus()
             : session.IsRunning ? "YEREL MOTOR ETKİN" : "HAZIR";

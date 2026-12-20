@@ -162,6 +162,8 @@ Function un.onInit
 FunctionEnd
 
 Section "Uninstall"
+  IfFileExists "$INSTDIR\CODEGA-VPN.exe" 0 +2
+  ExecWait '$\"$INSTDIR\CODEGA-VPN.exe$\" --restore-discord-update'
   ReadRegDWORD $0 HKCU "${UNINSTALL_KEY}" "DesktopShortcut"
   ${If} $0 == 1
     Delete "$DESKTOP\CODEGA VPN.lnk"

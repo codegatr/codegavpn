@@ -37,6 +37,10 @@ Windows ağ motoru beklenmedik şekilde kapandığında CODEGA bunu algılar, ot
 
 **Bağlantı tanılaması** genel internet erişimini, Discord web uygulamasını, HTTP API'yi, Windows x64 güncelleme sunucusunu, Discord ağ geçidini ve CODEGA sürüm sunucusunu ayrı ayrı denetler. Yanıt sürelerini ve bağlantı hatalarını gösterir. **Sonucu kopyala** seçeneği tanılamayı panoya alır. Testler mevcut Windows bağlantısını kullanır ve hesap bilgisi göndermez. Discord girişi ve ses bağlantısı ayrı aşamalardır. **Discord web uygulamasını aç** seçeneği web uygulamasını yerel motoru kullanan ayrı bir tarayıcı oturumunda açar.
 
+**Discord masaüstünü onar** seçeneği, Windows Discord Stable güncelleyicisi için TLS 1.3 bağlantısını yerel ağ motoru üzerinden kurar. Kullanıcı onayından sonra Discord yeniden başlatılır. Onarım kapatıldığında veya CODEGA normal şekilde sonlandırıldığında CODEGA'nın eklediği güncelleme adresi kaldırılır. [Shroudly Discord güncelleme yöntemi](https://github.com/umutxyp/Shroudly#discord-app-mode)
+
+**Cloudflare WARP** Windows'ta kurulu resmi istemci üzerinden yönetilebilir. WARP bağlantısı ayrı düğmeyle açılır ve kapatılır. İlk kurulum veya kayıt işlemleri resmi Cloudflare istemcisinde tamamlanır. CODEGA yerel sistem bağlantısı ve WARP çakıştığında CODEGA bağlantısı kapatılır. [Cloudflare Windows istemcisi](https://developers.cloudflare.com/warp-client/get-started/windows/)
+
 ## Oturum trafiği
 
 Ana ekrandaki **İndirme**, **Yükleme** ve **Toplam** sayaçları iki saniyede bir yenilenir. Sistem genelinde erişimde sayılar CODEGA VPN sanal bağdaştırıcısını, ayrı tarayıcı oturumunda ise yerel motoru ölçer. İndirme ve yükleme hızı iki ölçüm arasındaki değişimden hesaplanır ve oturum süresi trafik kartında görünür. Bir toplamın üzerinde fareyle beklediğinizde tam bayt değeri görünür. Yeni sistem oturumunda sayaçlar sıfırlanır. Bağlantı sona erdiğinde son okunan değerler ekranda kalır.
@@ -51,7 +55,7 @@ Güncelleme denetimi sırasında üstte bir ilerleme animasyonu görünür. Yeni
 
 Her iki dağıtım paketini tek derlemeden üretmek için Windows üzerinde PowerShell 7, .NET 8 SDK ve NSIS kullanın.
 
-    .\Installer\Build-WindowsPackages.ps1 -Release 1.5.4 -MakeNsis makensis.exe
+    .\Installer\Build-WindowsPackages.ps1 -Release 1.5.5 -MakeNsis makensis.exe
 
 Ana ekranda kurulu sürüm numarası görünür. Uygulama açılışta ve açıkken her 30 dakikada bir yayımlanan güncellemeleri denetler. Kararlı paketler kararlı sürümleri, önizleme paketleri ise daha yeni önizlemeleri ve kararlı sürümleri denetler. Uygulama öndeyken açılır pencere, arka planda veya simge durumundayken Windows bildirimi gösterir. Sürüm durumunu **Güncellemeleri denetle** düğmesiyle istediğiniz zaman kontrol edebilirsiniz. Uygun güncelleme paketi uygulama içinde indirilir ve GitHub sürüm kaydındaki SHA-256 ile doğrulanır. **Güncelle ve yeniden başlat** seçeneği kurulu veya taşınabilir kopyayı bulunduğu klasörde günceller. Onaydan sonra uygulama ve açık bağlantıları kapanır, kurulum tamamlanınca uygulama yeniden açılır.
 

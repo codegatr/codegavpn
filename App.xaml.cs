@@ -26,6 +26,14 @@ public partial class App : Application
             return;
         }
 
+        if (e.Args is ["--restore-discord-update"])
+        {
+            try { DiscordUpdateSettings.Restore(); Shutdown(); }
+            catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            { Shutdown(5); }
+            return;
+        }
+
         showRequest = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\CODEGA-VPN-Show");
         instance = new Mutex(true, @"Local\CODEGA-VPN-Browser", out ownsInstance);
         if (!ownsInstance)
