@@ -122,6 +122,12 @@
                         <TextBlock x:Name="WarpStatusText" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,7,0,5"
                                    Text="WARP durumu denetleniyor" AutomationProperties.LiveSetting="Polite"/>
                         <Button x:Name="WarpButton" Content="WARP durumunu yenile" Click="Warp_Click" HorizontalAlignment="Left"/>
+                        <WrapPanel Margin="0,7,0,0">
+                            <Button x:Name="RepairDiscordButton" Content="Discord masaüstünü onar" Click="RepairDiscord_Click" Margin="0,0,7,3"/>
+                            <Button x:Name="RestartDiscordButton" Content="Discord'u yeniden başlat" Click="RestartDiscord_Click" Visibility="Collapsed" Margin="0,0,0,3"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="DiscordRepairStatus" Visibility="Collapsed" TextWrapping="Wrap"
+                                   Foreground="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0"/>
                     </StackPanel>
                     <Image Grid.Column="1" Source="Assets/CodegaVpnMark.png" Width="112" Height="112"
                            RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"/>
@@ -169,10 +175,16 @@
                         <ComboBox x:Name="DnsProfile" AutomationProperties.Name="Şifreli DNS" SelectedValuePath="Tag"
                                   MaxWidth="320" HorizontalAlignment="Left" MinWidth="225" Padding="7" Margin="0,0,0,12"
                                   SelectionChanged="DnsProfile_SelectionChanged">
-                            <ComboBoxItem Tag="cloudflare" Content="Cloudflare · Standart"/>
+                            <ComboBoxItem Tag="auto" Content="Otomatik · Google ve Cloudflare"/>
+                            <ComboBoxItem Tag="google" Content="Google Public DNS"/>
+                            <ComboBoxItem Tag="cloudflare" Content="Cloudflare"/>
                             <ComboBoxItem Tag="quad9" Content="Quad9 · Zararlı alan adları filtresi"/>
                             <ComboBoxItem Tag="adguard" Content="AdGuard DNS · Reklam ve takipçi filtresi"/>
                         </ComboBox>
+                        <CheckBox x:Name="DiscordAccess" Foreground="#ECF3FF" FontWeight="SemiBold"
+                                  Content="Discord'a özel web erişimi" Checked="DiscordAccess_Changed" Unchecked="DiscordAccess_Changed"/>
+                        <TextBlock Text="Sistem geneli modda Discord'un HTTP ve HTTPS bağlantıları yerel motordan geçer."
+                                   Foreground="{StaticResource Muted}" FontSize="12" Margin="0,4,0,12"/>
                         <CheckBox x:Name="WebProcessing" Foreground="#ECF3FF" FontWeight="SemiBold"
                                   Content="Web işleme" Checked="WebProcessing_Changed" Unchecked="WebProcessing_Changed"/>
                         <TextBlock Text="Web işleme HTTP ve HTTPS bağlantılarında yerel CODEGA motorunu kullanır."
@@ -214,12 +226,9 @@
                             <Button x:Name="CheckConnectionButton" Content="Bağlantıları test et"
                                     Click="CheckConnection_Click" Margin="0,0,7,3"/>
                             <Button x:Name="OpenDiscordButton" Content="Discord web uygulamasını aç" Click="OpenDiscord_Click" Margin="0,0,7,3"/>
-                            <Button x:Name="RepairDiscordButton" Content="Discord masaüstünü onar" Click="RepairDiscord_Click" Margin="0,0,7,3"/>
                             <Button x:Name="LocalUpdateButton" Content="Yerel paketten güncelle" Click="LocalUpdate_Click" Margin="0,0,7,3"/>
                             <Button Content="Geri bildirim gönder" Click="OpenFeedback_Click"/>
                         </WrapPanel>
-                        <TextBlock x:Name="DiscordRepairStatus" Visibility="Collapsed" TextWrapping="Wrap"
-                                   Foreground="{StaticResource Muted}" FontSize="12" Margin="0,7,0,0"/>
                         <TextBlock Text="Test mevcut Windows bağlantısını kullanır. Hesap girişi ve sesli görüşme kapsam dışındadır."
                                    Foreground="{StaticResource Muted}" FontSize="12" Margin="0,7,0,0"/>
                         <TextBlock x:Name="ConnectionDiagnosticStatus" Foreground="{StaticResource Muted}" FontSize="12"

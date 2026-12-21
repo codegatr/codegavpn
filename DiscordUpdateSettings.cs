@@ -15,10 +15,12 @@ internal static class DiscordUpdateSettings
     {
         var lastWrite = File.GetLastWriteTimeUtc(Settings);
         var settings = ReadSettings(Settings);
+        ValidateEndpoint(settings, endpoint);
         if (settings.ContainsKey(Key))
-            throw new InvalidOperationException("Discord'un özel güncelleme adresi var. Mevcut ayar korunuyor.");
+            return;
 
         Directory.CreateDirectory(Path.GetDirectoryName(Marker)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(Settings)!);
         WriteAtomic(Marker, endpoint.AbsoluteUri);
         settings[Key] = endpoint.AbsoluteUri;
         try { WriteAtomic(Settings, settings.ToJsonString(), lastWrite); }
@@ -52,10 +54,24 @@ internal static class DiscordUpdateSettings
 
     private static JsonObject ReadSettings(string path)
     {
+        if (!File.Exists(path))
+            return new JsonObject();
         using var file = File.OpenRead(path);
+        if (file.Length == 0)
+            return new JsonObject();
         if (file.Length > 1024 * 1024 || JsonNode.Parse(file) is not JsonObject settings)
             throw new InvalidDataException("Discord ayarları okunamadı.");
         return settings;
+    }
+
+    private static void ValidateEndpoint(JsonObject settings, Uri endpoint)
+    {
+        if (!settings.ContainsKey(Key))
+            return;
+        if (settings[Key] is JsonValue value && value.TryGetValue<string>(out var configured) &&
+            configured == endpoint.AbsoluteUri && File.Exists(Marker) && File.ReadAllText(Marker) == configured)
+            return;
+        throw new InvalidOperationException("Discord'un özel güncelleme adresi var. Mevcut ayar korunuyor.");
     }
 
     private static void WriteAtomic(string path, string contents, DateTime? expectedWrite = null)
@@ -71,19 +87,20 @@ internal static class DiscordUpdateSettings
         finally { File.Delete(pending); }
     }
 
-    public static async Task RestartAsync()
+    public static async Task RestartAsync(Uri endpoint)
     {
         var executable = Path.Combine(Installation, "Discord.exe");
         var updater = Path.Combine(Installation, "Update.exe");
         if (!File.Exists(executable) && !File.Exists(updater))
             throw new FileNotFoundException("Discord masaüstü uygulaması bulunamadı.");
+        ValidateEndpoint(ReadSettings(Settings), endpoint);
 
-        var processes = Process.GetProcessesByName("Discord");
+        var names = new[] { "Discord", "Update", "updater_bootstrap", "Discord_updater" };
+        var processes = names.SelectMany(Process.GetProcessesByName).ToArray();
         try
         {
-            var installed = processes.Where(process => !process.HasExited &&
-                process.MainModule?.FileName is { } path &&
-                path.StartsWith(Installation + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)).ToArray();
+            using var current = Process.GetCurrentProcess();
+            var installed = processes.Where(process => IsDiscordProcess(process, current.SessionId)).ToArray();
             foreach (var process in installed)
             {
                 try { process.Kill(); }
@@ -97,6 +114,8 @@ internal static class DiscordUpdateSettings
                 process.Dispose();
         }
 
+        // The updater reads its settings on launch. Write after the old processes exit.
+        Enable(endpoint);
         var start = new ProcessStartInfo(File.Exists(executable) ? executable : updater) { UseShellExecute = true };
         if (start.FileName == updater)
         {
@@ -104,5 +123,19 @@ internal static class DiscordUpdateSettings
             start.ArgumentList.Add("Discord.exe");
         }
         Process.Start(start)?.Dispose();
+    }
+
+    private static bool IsDiscordProcess(Process process, int sessionId)
+    {
+        try
+        {
+            return !process.HasExited && process.SessionId == sessionId &&
+                process.MainModule?.FileName is { } path &&
+                path.StartsWith(Installation + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return false;
+        }
     }
 }

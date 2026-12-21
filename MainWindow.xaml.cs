@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     private bool readingTraffic;
     private bool starting;
     private bool activeWebProcessing;
+    private bool activeDiscordOnly;
     private bool activeSelectedAppsOnly;
     private bool activePostQuantumDns;
     private bool activeEncryptedDns;
@@ -79,11 +80,13 @@ public partial class MainWindow : Window
             await MonitorInternetAsync();
             if (closed)
                 return;
-            if (!starting && discordRelay is not null && !session.IsRunning)
+            if (!starting && discordRelay is not null && discordViaLocalEngine && !session.IsRunning)
             {
                 CloseDiscordRelay();
                 DiscordRepairStatus.Text = "Yerel motor kapandı. Discord onarımını yeniden başlatabilirsiniz.";
             }
+            else if (!starting)
+                RenderDiscordRepair();
 
             RenderStatus();
             await RefreshTrafficAsync();
@@ -223,6 +226,7 @@ public partial class MainWindow : Window
         if (closed)
             return;
         activeWebProcessing = options.UseWebEngine;
+        activeDiscordOnly = options.UseDiscordEngine && !options.UseGeneralWebEngine;
         activeSelectedAppsOnly = options.SelectedAppsOnly;
         activePostQuantumDns = options.PostQuantumDns;
         activeEncryptedDns = options.UseEncryptedDns;
@@ -245,7 +249,7 @@ public partial class MainWindow : Window
     }
 
     private string ActiveRoutingStatus() =>
-        activeWebProcessing
+        activeDiscordOnly ? "DISCORD WEB İŞLEME ETKİN" : activeWebProcessing
             ? (activeSelectedAppsOnly ? "WEB İŞLEME · SEÇİLİ UYGULAMALAR" : "WEB İŞLEME ETKİN")
             : "SİSTEM GENELİNDE ETKİN · DOĞRUDAN";
 
@@ -261,6 +265,7 @@ public partial class MainWindow : Window
         NetworkButton.IsEnabled = !starting && !exiting;
         StatusDot.Fill = (Brush)FindResource(tunnel.IsRunning || session.IsRunning ? "Accent" : "Muted");
         OpenBrowserButton.IsEnabled = OpenDiscordButton.IsEnabled = !starting && !exiting;
+        RepairDiscordButton.IsEnabled = RestartDiscordButton.IsEnabled = !starting && !exiting && !applyingUpdate;
         ConnectionSettings.IsEnabled = !starting && !exiting;
         RefreshApplyButton();
         if (trayIcon is not null)

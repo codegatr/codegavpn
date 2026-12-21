@@ -6,21 +6,23 @@ using System.Text.RegularExpressions;
 
 namespace CodegaVpn;
 
-internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool WebProcessing = false, bool PostQuantumDns = false, bool? EncryptedDns = null, bool SelectedAppsOnly = false, string[]? SelectedWebApps = null)
+internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool WebProcessing = false, bool PostQuantumDns = false, bool? EncryptedDns = null, bool SelectedAppsOnly = false, string[]? SelectedWebApps = null, bool? DiscordAccess = null)
 {
     public const int MaxApps = 12;
     private const int MaxPathLength = 400;
     private const int MaxSettingsBytes = 65536;
-    public const string StandardDns = "cloudflare";
-    public static ConnectionOptions Default => new(StandardDns, []);
+    public const string StandardDns = "auto";
+    public static ConnectionOptions Default => new(StandardDns, [], EncryptedDns: true);
     internal string[] WebApps => SelectedWebApps ?? [];
     internal string[] RoutingApps => SelectedAppsOnly ? WebApps : DirectApps;
-    internal bool UseWebEngine => WebProcessing && (!SelectedAppsOnly || WebApps.Length > 0);
+    internal bool UseGeneralWebEngine => WebProcessing && (!SelectedAppsOnly || WebApps.Length > 0);
+    internal bool UseDiscordEngine => DiscordAccess ?? !WebProcessing;
+    internal bool UseWebEngine => UseGeneralWebEngine || UseDiscordEngine;
     internal bool UseEncryptedDns => PostQuantumDns || (EncryptedDns ?? WebProcessing);
 
     internal bool HasSameRouting(ConnectionOptions other) =>
-        UseWebEngine == other.UseWebEngine &&
-        (!UseWebEngine || (SelectedAppsOnly == other.SelectedAppsOnly &&
+        UseGeneralWebEngine == other.UseGeneralWebEngine && UseDiscordEngine == other.UseDiscordEngine &&
+        (!UseGeneralWebEngine || (SelectedAppsOnly == other.SelectedAppsOnly &&
             new HashSet<string>(RoutingApps, StringComparer.OrdinalIgnoreCase).SetEquals(other.RoutingApps))) &&
         UseEncryptedDns == other.UseEncryptedDns &&
         (!UseEncryptedDns || (PostQuantumDns == other.PostQuantumDns &&
@@ -85,9 +87,10 @@ internal sealed record ConnectionOptions(string Dns, string[] DirectApps, bool W
         path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
 
     private static ConnectionOptions Normalize(ConnectionOptions? value) => new(
-        value?.Dns is "quad9" or "adguard" ? value.Dns : StandardDns,
+        value?.Dns is "auto" or "google" or "cloudflare" or "quad9" or "adguard" ? value.Dns : StandardDns,
         NormalizePaths(value?.DirectApps), value?.WebProcessing == true, value?.PostQuantumDns == true,
-        value?.EncryptedDns, value?.SelectedAppsOnly == true, NormalizePaths(value?.SelectedWebApps));
+        value?.EncryptedDns ?? true, value?.SelectedAppsOnly == true, NormalizePaths(value?.SelectedWebApps),
+        value?.DiscordAccess);
 
     private static string[] NormalizePaths(string[]? paths) => (paths ?? []).Where(IsExecutablePath)
         .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxApps).ToArray();
@@ -108,9 +111,21 @@ internal static class TunnelConfiguration
             rules.RemoveAt(rules.Count - 1);
             rules.RemoveAt(rules.Count - 1);
         }
+        else if (!options.UseGeneralWebEngine)
+        {
+            rules[^1]!["process_name"] = new JsonArray("Discord.exe", "DiscordPTB.exe", "DiscordCanary.exe", "DiscordDevelopment.exe");
+        }
         else if (options.SelectedAppsOnly)
         {
             rules[^1]!["process_path_regex"] = AppPathPatterns(options.WebApps);
+            if (options.UseDiscordEngine)
+                rules.Insert(rules.Count - 1, new JsonObject
+                {
+                    ["process_name"] = new JsonArray("Discord.exe", "DiscordPTB.exe", "DiscordCanary.exe", "DiscordDevelopment.exe"),
+                    ["network"] = "tcp",
+                    ["port"] = new JsonArray(80, 443),
+                    ["outbound"] = "local-access"
+                });
         }
         else if (options.DirectApps.Length > 0)
         {
@@ -141,6 +156,7 @@ internal static class TunnelConfiguration
     {
         var (primary, secondary, host) = (options.PostQuantumDns ? "cloudflare-pq" : options.Dns) switch
         {
+            "auto" or "google" => ("8.8.8.8", "8.8.4.4", "dns.google"),
             "cloudflare-pq" => ("1.1.1.1", "1.0.0.1", "one.one.one.one"),
             "quad9" => ("9.9.9.9", "149.112.112.112", "dns.quad9.net"),
             "adguard" => ("94.140.14.14", "94.140.15.15", "dns.adguard-dns.com"),
@@ -165,6 +181,31 @@ internal static class TunnelConfiguration
         backup["tag"] = "public-dns-backup";
         backup["server"] = secondary;
         servers.Add(backup);
+        if (!options.PostQuantumDns && options.Dns == "auto")
+        {
+            var alternative = resolver.DeepClone().AsObject();
+            alternative["tag"] = "public-dns-alternative";
+            alternative["server"] = "1.1.1.1";
+            alternative["tls"] = new JsonObject { ["server_name"] = "one.one.one.one" };
+            alternative["headers"] = new JsonObject { ["Host"] = "one.one.one.one" };
+            servers.Add(alternative);
+            var alternativeBackup = alternative.DeepClone().AsObject();
+            alternativeBackup["tag"] = "public-dns-alternative-backup";
+            alternativeBackup["server"] = "1.0.0.1";
+            servers.Add(alternativeBackup);
+            var rules = new JsonArray();
+            foreach (var tag in new[] { "public-dns", "public-dns-backup", "public-dns-alternative" })
+            {
+                rules.Add(new JsonObject { ["action"] = "evaluate", ["server"] = tag, ["timeout"] = "900ms" });
+                rules.Add(DnsResponse("NOERROR"));
+                rules.Add(DnsResponse("NXDOMAIN"));
+                rules.Add(DnsResponse("REFUSED"));
+            }
+            dns["timeout"] = "5s";
+            dns["rules"] = rules;
+            dns["final"] = "public-dns-alternative-backup";
+            return;
+        }
         dns["timeout"] = "3s";
         dns["rules"] = new JsonArray(
             new JsonObject { ["action"] = "evaluate", ["server"] = "public-dns", ["timeout"] = "1200ms" },

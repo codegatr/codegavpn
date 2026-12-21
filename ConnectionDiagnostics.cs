@@ -26,6 +26,7 @@ internal static class ConnectionDiagnostics
 
     internal static Task<string[]> RunAsync(HttpClient client, Uri gateway, CancellationToken cancellationToken) =>
         Task.WhenAll(
+            DiscordSecureDns.InspectAsync(cancellationToken),
             InspectHttpAsync(client, "Genel internet", new Uri("https://www.microsoft.com/"), cancellationToken),
             InspectHttpAsync(client, "Discord web", DiscordWeb, cancellationToken),
             InspectHttpAsync(client, "Discord HTTP API", DiscordApi, cancellationToken),

@@ -16,6 +16,7 @@ public partial class MainWindow
         connectionOptions = ConnectionOptions.Load();
         DnsProfile.SelectedValue = connectionOptions.Dns;
         WebProcessing.IsChecked = connectionOptions.WebProcessing;
+        DiscordAccess.IsChecked = connectionOptions.UseDiscordEngine;
         PostQuantumDns.IsChecked = connectionOptions.PostQuantumDns;
         RefreshRoutingOptions();
         DirectApps.ItemsSource = connectionOptions.RoutingApps;
@@ -50,6 +51,14 @@ public partial class MainWindow
         loadingConnectionSettings = true;
         WebProcessing.IsChecked = connectionOptions.WebProcessing;
         loadingConnectionSettings = false;
+    }
+
+    private void DiscordAccess_Changed(object sender, RoutedEventArgs e)
+    {
+        if (loadingConnectionSettings)
+            return;
+        SaveConnectionSettings(connectionOptions with { DiscordAccess = DiscordAccess.IsChecked == true });
+        RefreshRoutingOptions();
     }
 
     private void EncryptedDns_Changed(object sender, RoutedEventArgs e)
@@ -92,6 +101,7 @@ public partial class MainWindow
         var wasLoading = loadingConnectionSettings;
         loadingConnectionSettings = true;
         AppRoutingMode.SelectedValue = connectionOptions.SelectedAppsOnly ? "selected" : "exceptions";
+        DiscordAccess.IsChecked = connectionOptions.UseDiscordEngine;
         RoutingHint.Text = connectionOptions.SelectedAppsOnly
             ? "Listedeki uygulamaların HTTP ve HTTPS bağlantıları yerel motordan geçer. Liste boşsa tüm uygulamalar doğrudan bağlanır."
             : "Listedeki uygulamalar yerel web işlemesini atlar.";

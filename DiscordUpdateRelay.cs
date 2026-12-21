@@ -16,7 +16,12 @@ internal sealed class DiscordUpdateRelay : IDisposable
     private readonly CancellationTokenSource lifetime = new();
     private readonly HttpClient client;
     private readonly SemaphoreSlim slots = new(8, 8);
+    private long requests;
+    private long responses;
+    private long failures;
     public Uri Address { get; }
+    public (long Requests, long Responses, long Failures) Activity =>
+        (Interlocked.Read(ref requests), Interlocked.Read(ref responses), Interlocked.Read(ref failures));
 
     public DiscordUpdateRelay(int socksPort)
     {
@@ -27,7 +32,9 @@ internal sealed class DiscordUpdateRelay : IDisposable
         listener.Prefixes.Add(Address.AbsoluteUri);
         client = new HttpClient(new SocketsHttpHandler
         {
-            Proxy = new WebProxy($"socks5://127.0.0.1:{socksPort}"),
+            UseProxy = socksPort != 0,
+            Proxy = socksPort == 0 ? null : new WebProxy($"socks5://127.0.0.1:{socksPort}"),
+            ConnectCallback = socksPort == 0 ? DiscordSecureDns.ConnectAsync : null,
             AllowAutoRedirect = false,
             ConnectTimeout = TimeSpan.FromSeconds(15),
             SslOptions = new() { EnabledSslProtocols = SslProtocols.Tls13 }
@@ -134,6 +141,7 @@ internal sealed class DiscordUpdateRelay : IDisposable
             }
 
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
+            Interlocked.Increment(ref requests);
             budget.CancelAfter(TimeSpan.FromMinutes(5));
             using var upstreamRequest = new HttpRequestMessage(new HttpMethod(request.HttpMethod), target);
             upstreamRequest.Headers.AcceptEncoding.ParseAdd("identity");
@@ -144,6 +152,10 @@ internal sealed class DiscordUpdateRelay : IDisposable
             using var upstream = await client.SendAsync(upstreamRequest,
                 HttpCompletionOption.ResponseHeadersRead, budget.Token).ConfigureAwait(false);
             response.StatusCode = (int)upstream.StatusCode;
+            if (response.StatusCode >= 400)
+                Interlocked.Increment(ref failures);
+            else
+                Interlocked.Increment(ref responses);
             if (upstream.Headers.Location is { } location && response.StatusCode is >= 300 and < 400)
             {
                 var redirect = new Uri(target, location);
@@ -189,6 +201,7 @@ internal sealed class DiscordUpdateRelay : IDisposable
         catch (Exception error) when (error is HttpRequestException or IOException or OperationCanceledException
                                       or HttpListenerException or InvalidOperationException or System.Text.Json.JsonException)
         {
+            Interlocked.Increment(ref failures);
             try { context.Response.StatusCode = 502; }
             catch (Exception failure) when (failure is InvalidOperationException or ObjectDisposedException) { }
         }
