@@ -1,10 +1,10 @@
 # Yerel ağ motoru
 
-Bu dizindeki shroudly-core.exe, Shroudly 2.6.98 kaynak ağacının 8f3a56ee8da411e390b7b6b0d302e4ea8be25e91 revizyonundan üretildi. Kaynak depoda Node.js ve Zig 0.15.2 ile aşağıdaki komut kullanıldı.
+Bu dizindeki shroudly-core.exe, [Shroudly 2.7.8](https://github.com/umutxyp/Shroudly/tree/569748eb6e9c0b5212f00d3da425af6f1f22d60c) kaynak ağacından üretildi. Kaynak depoda Node.js ve Zig 0.15.2 ile aşağıdaki komut kullanıldı.
 
     node scripts/build-core.js --target win32-x64
 
-Motorun kaynak lisansı SHROUDLY-LICENSE.txt dosyasındadır. Derleme, çekirdek sürücüsü gerektiren gelişmiş motorun yerine yerel kullanıcı alanı motorunu içerir. SHA-256 d04a63b9bb39db7609ea9ce501bbbd3e68244973ced77e8ca571b0c6f5d4c5e5.
+Motorun kaynak lisansı SHROUDLY-LICENSE.txt dosyasındadır. Derleme yerel kullanıcı alanı motorunu içerir. SHA-256 7583ad997171f9d6f803ab24fb2b7c703039f2fd2960da5b2daeb00437377714.
 
 ## Windows sanal ağ bağdaştırıcısı
 

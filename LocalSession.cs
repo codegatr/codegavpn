@@ -52,7 +52,7 @@ internal sealed class LocalSession : IDisposable
         engine.ErrorDataReceived += (_, _) => { };
         engine.BeginOutputReadLine();
         engine.BeginErrorReadLine();
-        try { await ready.Task.WaitAsync(TimeSpan.FromSeconds(6)); }
+        try { await ready.Task.WaitAsync(TimeSpan.FromSeconds(12)); }
         catch
         {
             Dispose();
@@ -164,11 +164,21 @@ internal sealed class LocalSession : IDisposable
 
     public void Dispose()
     {
-        if (engine is null)
+        var process = engine;
+        if (process is null)
             return;
-        try { engine.StandardInput.Close(); }
-        catch (IOException) { }
-        engine.Dispose();
         engine = null;
+        try
+        {
+            try { process.StandardInput.Close(); }
+            catch (IOException) { }
+            if (!process.WaitForExit(1200))
+            {
+                process.Kill();
+                process.WaitForExit(1200);
+            }
+        }
+        catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        finally { process.Dispose(); }
     }
 }
